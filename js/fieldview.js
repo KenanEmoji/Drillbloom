@@ -1,4 +1,4 @@
-// Meydanın görüntüsü: insan və lyuk, bomba, şlanq, soxulcan, maşınlar, qəsəbə, prestij bürcü.
+// Meydanın görüntüsü: insan və lyuk, bomba, şlanq, soxulcan, qəsəbə, prestij bürcü.
 // Renderer-in davamıdır. Ölçü vahidi xanadır, şəkillərdə 1 piksel = yarım xana.
 (function (DQ) {
   'use strict';
@@ -59,10 +59,12 @@
   };
 
   // --- insan, lyuk, pilləkən ---
-  const TOP = { store: [73, 19], quota: [90, 15], shop: [121, 21], furnace: [137, 23] }; // nişanın yeri: x, hündürlük
-  P.drawMan = function (game, dt) {
+  const TOP = { store: [73, 19], quota: [90, 15], shop: [121, 22], furnace: [137, 23] }; // nişanın yeri: x, hündürlük
+  const LOW = 17; // liftin qalxdığı hündürlük: insan qazıcının içindən çıxır
+  // Lyuk qazıcıdan əvvəl çəkilir: lift və üstündəki insan gövdənin içindən qalxır
+  P.drawHatch = function (game) {
     const m = game.man, s = game.s, g = this.ctx, R = game.st.radius + 1.4;
-    if (!game.docked || !m) { this.bub = null; return; }
+    if (!game.docked || !m) return;
     // başqa yerdən qazılmış dəliklərin üstünə taxta düşür
     const half = this.canvas.width / this.cell / 2 + 2, c = game.world.c;
     for (let x = Math.max(1, Math.floor(this.cam.x - half)); x <= Math.min(W - 2, this.cam.x + half); x++) {
@@ -70,36 +72,67 @@
       this.rect(x, SURF, 1, 1.5, x % 5 ? '#8d5a34' : '#5a3820'); this.rect(x, SURF, 1, 0.5, x % 5 ? '#c08a56' : '#6f4422');
     }
 
-    const t = m.t, close = m.phase === 'out' ? io(k01(t, 0.72, 1.1)) : m.phase === 'in' ? 1 - io(k01(t, 0, 0.25)) : 1;
-    if (m.phase === 'out') { // pilləkən qalxıb-enir
-      const k = Math.min(k01(t, 0, 0.18), 1 - k01(t, 0.7, 0.95)), x = s.px + R * 0.45;
-      if (k > 0) { for (const d of [0, 2.6]) this.rect(x + d, SURF - 1, 0.7, 7 * k, '#b07a48'); for (let i = 0; i < 4 * k; i++) this.rect(x, SURF + i * 1.6, 3.2, 0.6, '#dcae78'); }
+    const k = game.lift, x = s.px, y = SURF + LOW * (1 - k), move = m.phase !== 'walk', top = game.pose.y - game.st.radius * 0.5;
+    if (move) this.halo(x, SURF + 3, 13, '255,205,120', 0.42 * Math.sin(k * Math.PI)); // lyukdan çıxan işıq
+    g.save(); g.beginPath(); g.rect(0, 0, this.canvas.width, this.toScreen(0, top)[1]); g.clip();
+    if (move) { // teleskopik dirək
+      this.rect(x - 1.1, y, 2.2, top - y + 1, '#120b09'); this.rect(x - 0.8, y, 1.6, top - y + 1, '#8d8690'); this.rect(x - 0.8, y, 0.5, top - y + 1, '#d2ccd2');
+      this.rect(x - 1.7, y + (top - y) * 0.5, 3.4, top - y + 1, '#120b09'); this.rect(x - 1.4, y + (top - y) * 0.5, 2.8, top - y + 1, '#5f5866');
     }
-    if (close > 0) {
-      const [x, y] = this.toScreen(s.px - R, SURF - 0.6);
-      g.save(); g.beginPath(); g.rect(x, y, R * 2 * this.cell, 4 * this.cell); g.clip();
-      for (const d of [-1, 1]) {
-        const X = (d < 0 ? s.px - R : s.px) + d * R * (1 - close);
-        this.rect(X, SURF - 0.5, R, 2.2, '#120b09'); this.rect(X, SURF - 0.2, R, 1.6, '#7d7684'); this.rect(X, SURF - 0.2, R, 0.5, '#d2ccd2');
-        for (let i = 0; i < R / 1.6 - 0.5; i++) this.rect(X + 0.4 + i * 1.6, SURF + 0.4, 0.8, 0.9, i % 2 ? '#2b2630' : '#f7b63c');
-      }
-      g.restore();
-    }
+    const w = lerp(Math.min(4.6, R - 1), R, io(k01(k, 0.68, 1))); // platformanın qanadları yuxarıda açılır
+    this.rect(x - w, y - 0.1, w * 2, 2, '#120b09'); this.rect(x - w, y, w * 2, 1.5, '#7d7684'); this.rect(x - w, y, w * 2, 0.5, '#d2ccd2');
+    for (let q = Math.ceil(-w / 1.6); q < w / 1.6 - 0.4; q++) this.rect(x + q * 1.6 + 0.3, y + 0.7, 0.8, 0.7, q & 1 ? '#2b2630' : '#f7b63c');
+    if (move) this.drawMiner(m, y, k01(k, 0.03, 0.16), lerp(0.62, 1, out(k01(k, 0, 0.6))));
+    g.restore();
 
-    let y = SURF, a = 1, f = 4, low = SURF + 1;
-    if (m.phase === 'out') { const k = k01(t, 0.12, 1.05); y = lerp(SURF + 8, SURF, out(k)) - Math.sin(k * Math.PI) * 6; a = k * 5; f = k < 1 ? 1 : 4; low = SURF + 1 + 7 * (1 - k); }
-    else if (m.phase === 'in') { const k = k01(t, 0.12, 0.62); y = SURF + 9 * k * k - Math.sin(k * Math.PI) * 5; a = 1 - k01(t, 0.5, 0.64); f = 1; low = SURF + 9; }
-    else if (Math.abs(m.vx) > 2) f = Math.floor(m.step / 3) % 4;
-    if (a > 0) {
-      const [, cy] = this.toScreen(0, low);
-      g.save(); g.beginPath(); g.rect(0, 0, this.canvas.width, cy); g.clip();
-      this.put(Art.man(f), m.x, y + 0.1, { ay: 0.96, f: m.dir < 0, a, sy: f === 4 ? 1 + Math.sin(this.time * 3) * 0.02 : 1 });
-      g.restore();
-      this.halo(m.x + m.dir * 2.4, y - 11.4, 5 + this.sky.dark * 8, '255,240,190', 0.35);
+    // lyukun kənarındakı iki fənər: hərəkətdə sarı, sonra yaşıl
+    const q = m.phase === 'out' ? io(k01(m.t, 0, 0.35)) : m.phase === 'in' ? 1 - io(k01(m.t / DQ.MAN.in, 0.75, 1)) : 1;
+    if (q > 0.02) for (const d of [-1, 1]) {
+      const X = x + d * (R + 0.4) - 0.9, on = !move || DQ.calm() || Math.sin(this.time * 14) > 0;
+      this.rect(X - 0.3, SURF - 2.3 * q, 2.4, 3, '#120b09'); this.rect(X, SURF - 2 * q, 1.8, 2.7, '#6d6676'); this.rect(X, SURF - 2 * q, 0.5, 2.7, '#a9a2b2');
+      this.rect(X + 0.4, SURF - 1.7 * q, 1, 0.9, !on ? '#5a4420' : move ? '#ffcf5a' : '#a6f07a');
+      if (on) this.halo(X + 0.9, SURF - 1.4 * q, 3.4, move ? '255,200,90' : '150,240,120', 0.35 * q);
     }
-    if (m.phase === 'walk' && !m.near) { // qazıcının yerini göstərən ox
-      const b = Math.sin(this.time * 4) * 0.8, x = s.px, u = SURF - 7 + b;
-      if (Math.abs(m.x - x) > 6) for (const [w, h, col] of [[1, 0, '#2a1a14'], [0, 0, '#ffd25a']]) { const [X, Y] = this.toScreen(x, u), z = this.cell; g.fillStyle = col; g.beginPath(); g.moveTo(X - (2.2 + w) * z, Y - w * z * 0.6); g.lineTo(X + (2.2 + w) * z, Y - w * z * 0.6); g.lineTo(X, Y + (2.6 + w) * z + h); g.fill(); }
+  };
+
+  // Mədənçinin özü: y ayağının yeri, a şəffaflıq, z böyüklük
+  P.drawMiner = function (m, y, a = 1, z = 1) {
+    const px = this.cell / 2; z *= clamp(Math.round(px * 0.82) / px, 0.75, 0.95); // binalara uyğun boy, pikselləri tam düşür
+    const g = this.ctx, A = Art.MAN, walk = m.phase === 'walk' && Math.abs(m.vx) > 2, calm = DQ.calm(), n = m.rest % 9, land = m.phase === 'walk' ? k01(m.t, 0, 0.3) : 1;
+    const f = walk ? Math.floor(m.step / 10 * A.walk) % A.walk : n > 5 && n < 7 ? 2 + Math.round(3 * io(Math.min(k01(n, 5, 5.35), 1 - k01(n, 6.6, 7)))) : this.time % 3.4 < 0.12 ? 1 : 0;
+    const sy = z * (1 - 0.07 * Math.sin(land * Math.PI)) * (walk || calm ? 1 : 1 + Math.sin(this.time * 2.6) * 0.014);
+    if (m.phase === 'walk') { const [X, Y] = this.toScreen(m.x, SURF + 0.3); g.fillStyle = 'rgba(10,6,4,.32)'; g.beginPath(); g.ellipse(X, Y, 4.6 * this.cell, 0.7 * this.cell, 0, 0, TAU); g.fill(); }
+    // şərfin ucu: hər düyün əvvəlkinin arxasınca gəlir
+    const nx = m.x - m.dir * 1.6 * z, ny = y - 7.9 * z, S = this.scarf;
+    if (!S || Math.hypot(S[0][0] - nx, S[0][1] - ny) > 12) this.scarf = Array.from({ length: 6 }, (_, i) => [nx - m.dir * i * 0.7, ny + i * 0.5]);
+    else {
+      S[0] = [nx, ny];
+      for (let i = 1; i < S.length; i++) {
+        const p = S[i], q = S[i - 1], wind = calm ? 0 : Math.sin(this.time * 6 - i * 0.9) * 0.05;
+        p[0] -= m.dir * 0.05; p[1] += 0.16 + wind;
+        const dx = p[0] - q[0], dy = p[1] - q[1], d = Math.hypot(dx, dy) || 1;
+        p[0] = q[0] + dx / d * 1.1 * z; p[1] = Math.min(y - 0.6, q[1] + dy / d * 1.1 * z);
+      }
+    }
+    g.globalAlpha = a;
+    const T = this.scarf;
+    for (const [w, c] of [[2.1, '#120b09'], [1.4, '#dc4433']]) this.line(c, w * z, T.flat());
+    this.line('#f27a5c', 0.4 * z, T.slice(0, 4).flatMap(p => [p[0], p[1] - 0.4 * z]));
+    this.put(Art.man(walk ? 'walk' : 'idle', f), m.x, y + 0.1, { ax: 18 / A.w, ay: A.foot / A.h, f: m.dir < 0, a, k: z, sy: sy / z });
+    g.globalAlpha = 1;
+    this.halo(m.x + m.dir * (walk ? 4.2 : 3.7) * z, y - 13 * sy, (4.5 + this.sky.dark * 9) * z, '255,240,190', 0.4 * a);
+  };
+
+  P.drawMan = function (game, dt) {
+    const m = game.man, s = game.s, g = this.ctx;
+    if (!game.docked || !m) { this.bub = null; return; }
+    if (m.phase === 'walk') this.drawMiner(m, SURF);
+    this.arrow = clamp((this.arrow || 0) + (m.phase === 'walk' && !m.near && Math.abs(m.x - s.px) > 8 ? dt : -dt) * 4);
+    if (this.arrow > 0) { // qazıcının yerini göstərən ox
+      const u = SURF - 7 + Math.sin(this.time * 4) * 0.8;
+      g.globalAlpha = this.arrow;
+      for (const [w, h, col] of [[1, 0, '#2a1a14'], [0, 0, '#ffd25a']]) { const [X, Y] = this.toScreen(s.px, u), z = this.cell; g.fillStyle = col; g.beginPath(); g.moveTo(X - (2.2 + w) * z, Y - w * z * 0.6); g.lineTo(X + (2.2 + w) * z, Y - w * z * 0.6); g.lineTo(X, Y + (2.6 + w) * z + h); g.fill(); }
+      g.globalAlpha = 1;
     }
 
     // binanın nişanı
@@ -159,79 +192,92 @@
     this.shake = Math.max(this.shake, 0.35 * clamp(1 - Math.hypot(m.x - game.s.px, m.y - game.s.py) / 45));
   };
 
-  // --- lent və buruq ---
-  P.drawMachines = function (game) {
-    const t = this.time;
-    for (const m of game.s.machines) {
-      if (m.layer !== game.s.layer) continue;
-      if (m.type === 'conveyor') {
-        const w = m.x1 - m.x0, y = m.by, d = m.dir, end = d < 0 ? m.x0 : m.x1, bx = end + d * 3.5;
-        for (let x = m.x0 + 3; x < m.x1; x += 9) { this.rect(x, y + 3, 1.2, m.y + 1 - y - 3, '#4d4852'); this.rect(x, y + 3, 0.4, m.y + 1 - y - 3, '#8d8690'); }
-        this.rect(m.x0 - 0.5, y - 0.5, w + 1, 4.4, '#120b09'); this.rect(m.x0, y, w, 3.4, '#3a3440'); this.rect(m.x0, y, w, 0.7, '#6d6478');
-        for (let x = (t * 11 * d % 6 + 6) % 6; x < w - 1; x += 6) for (const [ox, oy] of [[0, 1], [0.6 * d, 1.55], [0, 2.1]]) this.rect(m.x0 + x + ox, y + oy, 1, 0.6, '#f7b63c');
-        for (let x = 2; x < w; x += 7.7) this.put(Art.wheel(3, ((Math.floor(t * 20) * d) % 12 + 12) % 12), m.x0 + x, y + 3.6, { k: 0.85 });
-        if (m.last) for (const [x, u] of Art.heap(Math.min(14, m.got || 0), 5.4)) this.put(Art.lump(m.last), bx + x, m.y - 3 + u, { k: 0.6 });
-        this.put(Art.bin(), bx, m.y + 1.3, { ay: 1, k: 0.6 });
-        continue;
-      }
-      // buruq: uzun burğu enir, filiz borudan yuxarı çıxıb yeşiyə düşür
-      const x = m.x + 0.5, y = m.y + 1, go = !m.done, bob = go ? Math.sin(t * 5) * 0.9 : 0, tip = y + (m.depth || 0) + 1.5 + bob, top = y - 14 + bob * 0.5, f = go ? Math.floor(t * 14) % 3 : 0;
-      this.put(Art.rig(), x, y + 0.3, { ay: 1, k: 0.5 });
-      this.rect(x - 0.6, top, 1.2, tip - top, '#120b09'); this.rect(x - 0.3, top, 0.6, tip - top, '#d2ccd2');
-      for (let q = top + (go ? t * 14 % 2.4 : 0); q < tip - 1; q += 2.4) this.rect(x - 0.3, q, 0.6, 0.6, '#7d7684');
-      this.put(Art.bit(f), x, tip, { k: 0.55 });
-      this.put(Art.wheel(5, go ? Math.floor(t * 18) % 12 : 0, '#f7b63c'), x, y - 16.6, { k: 0.5 });
-      this.rect(x + 5, y - 3.6, 5.4, 3.6, '#120b09'); this.rect(x + 5.3, y - 3.3, 4.8, 3, '#3d5a60'); this.rect(x + 5.3, y - 3.3, 4.8, 0.5, '#7fa4aa'); this.rect(x + 8.6, y - 5.6, 0.9, 2.3, '#4d4852');
-      this.rect(x + 6, y - 2.2, 0.9, 0.9, !go ? '#ff5a3a' : t % 1 < 0.5 ? '#a6f07a' : '#4c6a2c');
-      if (go && Math.random() < 0.12) this.fx.push({ x: x + 9, y: y - 6, vx: 1, vy: -4, life: 1.1, max: 1.1, size: 1.1, col: 'rgba(150,140,150,.7)', g: -2, grow: 1 });
-      if (m.last) {
-        if (go) for (let i = 0; i < 3; i++) { const k = (t * 0.8 + i / 3) % 1; this.put(Art.lump(m.last), lerp(x - 0.5, x - 6.5, k), lerp(y - 1, y - 3, k) - Math.sin(k * Math.PI) * 3.4, { k: 0.5 }); }
-        for (const [q, u] of Art.heap(Math.min(12, m.got || 0), 3.6)) this.put(Art.lump(m.last), x - 6.8 + q, y - 3 + u, { k: 0.45 });
-      }
-      this.put(Art.bin(), x - 6.8, y + 0.2, { ay: 1, k: 0.4 });
-    }
-  };
-
   // --- qəsəbə: bazanın arxasındakı təpədə 5 ev ---
-  const HOMES = [[56, 13], [98, 14], [110, 12], [144, 15], [72, 20]], SKY = 62; // x; təpənin üstündən şəklin hündürlüyü
-  const hill = x => { x -= 50; return Math.max(3, Math.round(8 + 6 * Math.sin(x / 15 + 1) + 4 * Math.sin(x / 7) + 5 * Math.exp(-((x - 24) ** 2) / 160))); };
+  // Evlər: x və təpənin orada hündürlüyü. Uzaqdakılar (2, 3) əvvəl çəkilir
+  const HOMES = [[103, 10], [151, 9], [76, 14], [124, 14], [47, 8]], ORDER = [2, 3, 0, 1, 4], SPAN = [54, 46, 44, 36, 60], SKY = 62;
+  const RIDGE = [[0, 9], [20, 5], [38, 8], [57, 8], [66, 14], [86, 14], [93, 10], [113, 10], [115, 14], [134, 14], [141, 9], [162, 9], [178, 5], [200, 10], [226, 6], [262, 12], [300, 7]];
+  const hill = x => { // evlərin altı düz, araları yumşaq yamac
+    let i = 1;
+    while (i < RIDGE.length - 1 && RIDGE[i][0] < x) i++;
+    const [a, h0] = RIDGE[i - 1], [b, h1] = RIDGE[i];
+    return Math.round(lerp(h0, h1, io(k01(x, a, b))) + (h0 === h1 ? 0 : Math.sin(x / 2.3) * 0.5));
+  };
+  const TREES = [[8, 1], [15, 0], [30, 1], [35, 0], [62, 0], [90, 1], [94, 0], [113, 0], [138, 1], [142, 0], [165, 1], [171, 0], [186, 1], [193, 0], [207, 1], [216, 0], [232, 0], [246, 1], [259, 0], [270, 1]], BUSHES = [25, 58, 88, 116, 134, 163, 181, 201, 224, 253];
+  const WIDE = W + 90; // geniş ekranda dünyanın kənarından o yana da görünür
   const GAIN = { power: '+10%', cargo: '+10', armor: '+15', fuel: '+8', magnet: '+0.7' }; // sakinin verdiyi bacarıq (game.js recalc)
   DQ.BUILD = 2.6; // bir evin tikilmə vaxtı, saniyə
-  P.drawTown = function (game, X, Y, dark, dt) {
-    const L = game.world.layer, key = L.open ? 'open' : L.dirt.join();
-    if (!this.town) { this.town = document.createElement('canvas'); this.town.width = W; this.town.height = SKY; this.hills = document.createElement('canvas'); this.hills.width = W; this.hills.height = SKY; }
-    if (this.hillKey !== key) { // təpə qatın öz rəngindədir
+  const greens = L => L.open ? ['#93bd68', '#5f8f4a', '#406a38'] : [1.5, 1, 0.66].map(k => Art.rgb(L.dirt, k)); // təpə və ağaclar qatın öz rəngindədir
+  // Təpə torpaqla eyni iri piksellədir, aşağı dəqiqlikli kətana çəkilir
+  P.drawHills = function (game, X, Y, dark) {
+    const L = game.world.layer, key = (L.open ? 'open' : L.dirt.join()) + dark.toFixed(2);
+    if (this.hillKey !== key) {
       this.hillKey = key;
-      const g = this.hills.getContext('2d'), c = L.open ? ['#5f8a4a', '#8fbc62', '#79a856', '#567f43'] : [0.62, 0.95, 0.8, 0.55].map(k => Art.rgb(L.dirt, k));
-      g.clearRect(0, 0, W, SKY);
-      for (let x = 0; x < W; x++) {
+      const c = this.hills || (this.hills = document.createElement('canvas')), [hi, mid, lo] = greens(L);
+      c.width = WIDE; c.height = SKY;
+      const g = c.getContext('2d');
+      for (let x = 0; x < WIDE; x++) {
         const h = hill(x);
-        g.fillStyle = c[x % 5 ? 0 : 3]; g.fillRect(x, SKY - h, 1, h); g.fillStyle = c[1]; g.fillRect(x, SKY - h, 1, 1);
-        if (hash2(x, 1, 8) > 0.72) { g.fillStyle = c[2]; g.fillRect(x, SKY - h + 3 + hash2(x, 2, 8) * 5 | 0, 1, 1); }
+        g.fillStyle = mid; g.fillRect(x, SKY - h, 1, h); g.fillStyle = hi; g.fillRect(x, SKY - h, 1, hash2(x, 3, 8) > 0.6 ? 2 : 1);
+        g.fillStyle = lo;
+        for (let y = 3; y < h; y++) if (hash2(x >> 1, y, 9) < (y - 2) / h * 0.75) g.fillRect(x, SKY - h + y, 1, 1);
+        if (L.open && hash2(x, 5, 8) > 0.9) { g.fillStyle = ['#ffd25a', '#fff0d8', '#f7a6c0'][x % 3]; g.fillRect(x, SKY - h + 2 + (x % 2), 1, 1); }
       }
+      if (dark > 0.02) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(8,12,38,${Math.min(0.9, dark * 1.05).toFixed(3)})`; g.fillRect(0, 0, WIDE, SKY); }
     }
-    const g = this.town.getContext('2d'), wins = [], n = Math.min(5, game.s.town.houses);
-    g.clearRect(0, 0, W, SKY); g.drawImage(this.hills, 0, 0);
+    this.lctx.drawImage(this.hills, -X, SURF - SKY - Y);
+  };
+
+  // Ağaclar, evlər və sakinlər: bir piksel xananın üçdə biri qədərdir
+  P.drawTown = function (game, dark, dt) {
+    const L = game.world.layer, u = Math.max(1, Math.round(this.cell * 0.36)), K = this.cell / u, t = this.time, calm = DQ.calm();
+    const c = this.town || (this.town = document.createElement('canvas')), cw = Math.ceil(WIDE * K), ch = Math.ceil(SKY * K);
+    const show = () => this.ctx.drawImage(c, Math.round(this.bx), Math.round((SURF - SKY) * this.cell + this.by), cw * u, ch * u);
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; this.townKey = ''; }
+    // Kənd saniyədə 15 dəfə təzələnir, aradakı kadrlarda hazır şəkil göstərilir
+    const key = L.key + game.s.town.houses;
+    this.townT = (this.townT || 0) + dt;
+    if (this.townKey === key && this.townT < 1 / 15) { show(); return; }
+    this.townKey = key; dt = this.townT; this.townT = 0;
+    const g = c.getContext('2d'), lights = [], n = Math.min(5, game.s.town.houses), G = greens(L), Z = this.canvas.width / this.cell / 2 + 16;
+    const seen = x => Math.abs(x - this.cam.x) < Z, put = (im, x, h, foot = im.height - 1) => { const X0 = Math.round(x * K - im.width / 2), Y0 = Math.round(ch - h * K - foot); g.drawImage(im, X0, Y0); return [X0, Y0]; };
+    g.clearRect(0, 0, cw, ch); g.imageSmoothingEnabled = false;
+    for (const [x, k] of TREES) if (seen(x)) put(Art.pine(G, k), x, hill(x) - 0.6);
+    for (const x of BUSHES) if (seen(x)) put(Art.bush(G), x, hill(x) - 0.6);
+
     if (this.built === undefined || this.built > n) this.built = n; // yaddaşdan gələn evlər hazırdır
     if (this.built < n) { this.built = Math.min(n, this.built + dt / DQ.BUILD); if (Math.floor(this.built) === n) this.built = n; }
-    for (let i = 0; i < n; i++) {
-      const p = clamp(this.built - i), x = HOMES[i][0], [w, h] = Art.HOUSE[i], up = hill(x) - 1, y = SKY - up - 30, cut = Math.round(32 * (1 - p));
-      if (!p) continue;
-      g.fillStyle = '#9a7a4a'; g.fillRect(x - 5, SKY - up, 11, 2);
-      g.drawImage(Art.house(i), 0, cut, 24, 32 - cut, x - 12, y + cut, 24, 32 - cut);
-      const X0 = x - w / 2, Y0 = SKY - up - h;
+    if (n < 5 && this.built === n && seen(HOMES[n][0])) put(Art.plot(), HOMES[n][0], HOMES[n][1] - 0.3);
+    for (const i of ORDER) {
+      const p = clamp(this.built - i), [x, h] = HOMES[i];
+      if (!p || i >= n || !seen(x)) continue;
+      const im = Art.house(i), cut = Math.round(im.height * (1 - p)), X0 = Math.round(x * K - 32), Y0 = Math.round(ch - h * K - 86);
+      g.drawImage(im, 0, cut, 64, 88 - cut, X0, Y0 + cut, 64, 88 - cut);
       if (p < 1) { // iskele və toz
-        g.fillStyle = '#c89a5a'; for (const q of [-9, 0, 9]) g.fillRect(x + q, y + 8, 1, 24);
-        g.fillStyle = '#dcae78'; for (const q of [12, 20, 28]) g.fillRect(x - 9, y + q, 19, 1);
-        if (Math.random() < 0.6) this.burst(x + (Math.random() - 0.5) * 14, SURF - SKY + y + cut, 1, Math.random() < 0.5 ? '#ffe28a' : '#d8c8a0', 12, 0.9, 0.4, 40);
+        const w = SPAN[i], x0 = X0 + 32 - w / 2, top = Math.max(6, cut - 12);
+        for (let q = 0; q <= w; q += w / 4) { g.fillStyle = '#7d5230'; g.fillRect(Math.round(x0 + q), Y0 + top, 2, 86 - top); g.fillStyle = '#c89a5a'; g.fillRect(Math.round(x0 + q), Y0 + top, 1, 86 - top); }
+        for (let y = 74; y > top; y -= 13) { g.fillStyle = '#dcae78'; g.fillRect(x0 - 2, Y0 + y, w + 5, 1); g.fillStyle = '#8a5a34'; g.fillRect(x0 - 2, Y0 + y + 1, w + 5, 1); }
+        if (Math.random() < 0.6) this.burst(x + (Math.random() - 0.5) * w / K, SURF - (ch - Y0 - cut) / K, 1, Math.random() < 0.5 ? '#ffe28a' : '#d8c8a0', 12, 0.8, 0.4, 40);
         continue;
       }
-      wins.push([X0 + w - 5, Y0 + 3]); if (h > 10) wins.push([X0 + 2, Y0 + 3]);
-      if (dt && Math.random() < dt * 2.4) this.fx.push({ x: x + w / 2 - 3.5, y: SURF - SKY + Y0 - 10, vx: 1.5, vy: -5, life: 1.8, max: 1.8, size: 1.4, col: 'rgba(225,220,225,.5)', g: -1, grow: 1.4 });
+      for (const q of Art.LIT[i]) lights.push([X0 + q[0], Y0 + q[1], q[2], q[3]]);
+      if (i === 3) g.drawImage(Art.sails(calm ? 3 : Math.floor(t * 9) % 16), X0 + 32 - 29, Y0 + 34 - 29);
+      if (i === 0 || i === 4) put(Art.fence(), x + (i ? 1 : -1) * 13.4, h - 0.2);
+      const s = Art.SMOKE[i];
+      if (s && dt && Math.random() < dt * 2.2) this.fx.push({ x: (X0 + s[0] + 1.5) / K, y: SURF - (ch - Y0 - s[1]) / K - 0.5, vx: 1.4, vy: -4, life: 2, max: 2, size: 1, col: 'rgba(232,228,232,.42)', g: -0.6, grow: 1.8 });
     }
-    if (dark > 0.02) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(8,12,38,${Math.min(0.9, dark * 1.05).toFixed(3)})`; g.fillRect(0, 0, W, SKY); g.globalCompositeOperation = 'source-over'; }
-    if (dark > 0.22 || !L.open) for (const [x, y] of wins) { g.fillStyle = 'rgba(255,176,90,.16)'; g.fillRect(x - 2, y - 2, 7, 7); g.fillStyle = '#ffd98a'; g.fillRect(x, y, 3, 3); }
-    this.lctx.drawImage(this.town, -X, SURF - SKY - Y);
+    if (dark < 0.3) for (let i = 0; i < n; i++) { // sakinlər gündüz evlərinin qabağında gəzir
+      if (this.built < i + 1 || !seen(HOMES[i][0])) continue;
+      const q = calm ? 0.7 : (t * 0.045 + i * 0.37) % 1, k = clamp(Math.abs(q * 2 - 1) * 1.5 - 0.25), x = HOMES[i][0] - 7 + 14 * io(k), go = !calm && k > 0 && k < 1, back = q < 0.5, im = Art.folk(i, go ? Math.floor(t * 5) & 1 : 0), X0 = Math.round(x * K), Y0 = Math.round(ch - (HOMES[i][1] - 0.8) * K - 14);
+      g.save(); g.translate(X0, Y0); if (back) g.scale(-1, 1); g.drawImage(im, -6, 0); g.restore();
+    }
+
+    if (dark > 0.02) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(8,12,38,${Math.min(0.9, dark * 1.05).toFixed(3)})`; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'source-over'; }
+    if (dark > 0.2 || !L.open) for (const [x, y, w, h] of lights) {
+      g.fillStyle = 'rgba(255,176,90,.12)'; g.fillRect(x - 4, y - 3, w + 8, h + 6); g.fillRect(x - 2, y - 5, w + 4, h + 10);
+      const m = w >> 1; g.fillStyle = '#ffd98a';
+      if (w < 5) g.fillRect(x, y, w, h); else { g.fillRect(x, y, m, h); g.fillRect(x + m + 1, y, w - m - 1, h); g.fillStyle = '#fff0c0'; g.fillRect(x, y, m, 1); g.fillRect(x + m + 1, y, w - m - 1, 1); }
+    }
+    show();
   };
 
   // --- prestij: hər dəfə göydə bir ulduz yanır, yeddisi çiçək bürcüdür ---
@@ -283,6 +329,8 @@
   P.fieldEvent = function (e, game) {
     const s = game.s, up = v => { this.shake = Math.max(this.shake, v); };
     if (e.type === 'thud') this.burst(e.a, e.b, 4, '#c9a27a', 10, 0.8, 0.3, 30);
+    else if (e.type === 'landed') { for (const d of [-1, 1]) this.burst(s.px + d * (game.st.radius + 1), SURF, 3, 'rgba(216,200,160,.7)', 7, 0.9, 0.5, 6); }
+    else if (e.type === 'home') this.veil = 1;
     else if (e.type === 'step') this.burst(game.man ? game.man.x : s.px, SURF, 1, 'rgba(216,200,160,.7)', 5, 0.7, 0.35, 8);
     else if (e.type === 'blast') {
       const r = e.c;
@@ -296,7 +344,7 @@
     else if (e.type === 'steam') for (let k = 0; k < 6 && game.world.get(e.a, e.b + k) === M.OBSIDIAN; k++) this.hot.set((e.b + k) * W + e.a, this.time);
     else if (e.type === 'multiplier') { this.burst(s.px, s.py, 20, '#ffd25a', 40, 0.9, 0.7, 0); this.text(s.px, s.py - 9, '×' + e.a, '#ffd25a', true); }
     else if (e.type === 'prestige') this.star = { n: e.a, t: 0, x: DQ.HOME_X };
-    else if (e.type === 'resident') { const [x] = HOMES[e.a - 1]; this.look = { x, t: DQ.BUILD + 1 }; this.text(x, SURF - hill(x) - 22, DQ.t('skill_' + e.b) + ' ' + GAIN[e.b], '#ffe29a', true); }
+    else if (e.type === 'resident') { const [x] = HOMES[e.a - 1]; this.look = { x, t: DQ.BUILD + 1 }; this.text(x, SURF - hill(x) - 34, DQ.t('skill_' + e.b) + ' ' + GAIN[e.b], '#ffe29a', true); }
   };
 
   // Obsidianın istiliyi: 1 təzə, 0.16 soyuq

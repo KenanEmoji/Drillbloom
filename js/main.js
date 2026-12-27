@@ -76,10 +76,8 @@
       const g = this.game, away = g.s.last ? Math.min(OFFLINE_MAX, (Date.now() - g.s.last) / 1000) : 0;
       if (away < 20) return;
       const n = g.furnace(away);
-      const machines = g.simulateFactories(away);
       if (n && this.menu.page) this.made = n; // menyuda bildiriş görünmür, oyuna girəndə deyilir
       else if (n) this.ui.toast(DQ.t('e_offline', n), 'good');
-      if (machines) this.ui.toast(DQ.t('e_factoryOffline', machines), 'good');
     }
 
     // Menyudan və ya ayarlardan oyuna
@@ -166,7 +164,7 @@
         }
         if (e.code === 'Escape') { if (this.ui.tab) this.ui.open(null); else this.settings(!this.paused); return; }
         if (this.stage.blocking) return;
-        const tool = /^Digit[1-4]$/.test(e.code) && !e.repeat && e.target.tagName !== 'INPUT' && document.querySelectorAll('#tools button')[e.code[5] - 1];
+        const tool = /^Digit[12]$/.test(e.code) && !e.repeat && e.target.tagName !== 'INPUT' && document.querySelectorAll('#tools button')[e.code[5] - 1];
         if (tool && !document.getElementById('tools').hidden) { tool.click(); return; }
         if (/^Arrow|^Key[WASD]$/.test(e.code) && e.target.tagName !== 'INPUT') { this.keys[e.code] = true; e.preventDefault(); }
       });
@@ -219,7 +217,7 @@
         guide: g.s.fuel < g.st.fuel * 0.35 || g.cargoCount >= g.st.cargo || (g.s.tut === 2),
         // geniş ekranda baza paneli sağdadır: kamera binaları solda saxlayır
         camSide: g.docked && window.innerWidth >= 640 && window.innerWidth > window.innerHeight ? 210 * this.view.dpr / this.view.cell : 0,
-        camShift: g.docked && window.innerHeight > window.innerWidth ? (this.ui.tab ? 36 : 12) : 0,
+        camShift: g.docked && window.innerHeight > window.innerWidth ? (this.ui.tab ? 36 : 12) : g.docked ? -5 : 0,
       });
       this.ui.frame(dt);
       this.stage.frame(this.paused ? 0 : dt);

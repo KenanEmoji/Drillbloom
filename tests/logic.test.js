@@ -314,48 +314,33 @@ test('soxulcandan qaçmaq olur; dişləyəndə gövdə azalır, lava onu öldür
   assert.ok(lava.bits.length >= 12, 'filizlər tökülür');
 });
 
-test('rezin lent yerdəki filizi yeşiyə aparır', () => {
-  const g = newGame(0), y = SURF + 40;
-  g.docked = false; g.man = null; g.s.money = 5000;
-  carve(g.world, 50, y - 12, 90, y, M.AIR); carve(g.world, 50, y + 1, 90, y + 6, M.STONE);
-  g.s.px = 70; g.s.py = y - 5;
-  assert.equal(g.placeMachine('conveyor'), true);
-  assert.equal(g.s.money, 5000 - DQ.MACHINE.conveyor);
-  const m = g.s.machines[0];
-  assert.ok(m.x1 - m.x0 >= 20);
-  g.s.px = 150; g.s.py = SURF + 100; // qazıcı uzaqdadır, lent özü işləyir
-  g.bits.push({ x: 60, y: y - 8, vx: 0, vy: 0, ore: DQ.ORE_INDEX.copper, rest: false, age: 0 });
-  run(g, 8);
-  assert.equal(g.s.store.copper, 1);
-  assert.equal(g.bits.length, 0);
-});
-
-test('buruq filizi anbara yığır, sən yox ikən də; yeni şaxtada yenidən işləyir', () => {
-  const g = newGame(0), y = SURF + 40;
-  g.docked = false; g.man = null; g.s.money = 2000;
-  carve(g.world, 84, y - 20, 116, y, M.AIR); carve(g.world, 84, y + 1, 116, y + 60, M.STONE);
-  g.world.c[(y + 9) * W + 100] = M.ORE + DQ.ORE_INDEX.copper;
-  g.s.px = 100; g.s.py = y - 6;
-  assert.equal(g.placeMachine('drill'), true);
-  assert.equal(g.placeMachine('drill'), false, 'eyni yerdə ikinci buruq olmur');
-  assert.equal(g.simulateFactories(6), 1);
-  assert.equal(g.s.store.copper, 1);
-  assert.equal(g.simulateFactories(60), 0);
-  assert.equal(g.s.machines[0].done, true);
-  const again = new DQ.Game(JSON.parse(JSON.stringify(g.s)), DQ.World.unpack(JSON.parse(JSON.stringify(g.world.pack()))));
-  assert.deepEqual(again.s.machines, g.s.machines);
-  g.goLayer(0);
-  assert.equal(g.s.machines[0].done, false);
-  assert.ok(g.simulateFactories(3600) > 0);
-});
-
-test('köhnə formatlı lent yaddaşdan açılır', () => {
+test('köhnə yaddaşdakı lent və buruq silinir, pulu qaytarılır', () => {
   const s = DQ.newState();
-  s.machines = [{ type: 'conveyor', layer: 0, x: 70, y: SURF + 40, t: 0 }, { type: 'drill', layer: 0, x: 120, y: SURF + 50, t: 0 }];
-  const g = new DQ.Game(s, DQ.World.generate(0, 9)), [belt, rig] = g.s.machines;
-  assert.ok(belt.x1 > belt.x0 && belt.by < belt.y && rig.depth === 0);
-  assert.equal(g.world.get(belt.x, belt.by), M.AIR);
+  s.money = 100;
+  s.machines = [{ type: 'conveyor', layer: 0, x: 70, y: SURF + 40, t: 0 }, { type: 'drill', layer: 2, x: 120, y: SURF + 50, t: 0 }];
+  const g = new DQ.Game(s, DQ.World.generate(0, 9));
+  assert.equal(g.s.money, 1800);
+  assert.equal(g.s.machines, undefined);
   run(g, 1);
+  assert.equal(new DQ.Game(JSON.parse(JSON.stringify(g.s)), g.world).s.money, 1800, 'pul bir dəfə qaytarılır');
+});
+
+test('lift insanı kəsilmədən qaldırır: qazıcı, baxış nöqtəsi və platforma sıçramır', () => {
+  const g = newGame(0);
+  run(g, 1.5, DOWN); run(g, 3, DOWN);
+  let was = null;
+  const step = input => {
+    g.update(input);
+    const now = [g.focus.x, g.focus.y, g.pose.x, g.pose.y, g.lift * 17];
+    if (was) now.forEach((v, i) => assert.ok(Math.abs(v - was[i]) < 1.3, `sıçrayış ${i}: ${was[i]} → ${v}`));
+    was = now;
+  };
+  for (let i = 0; i < 60 * 60 && !(g.man && g.man.phase === 'walk'); i++) step(UP);
+  assert.equal(g.man.phase, 'walk');
+  assert.equal(g.lift, 1);
+  assert.ok(Math.abs(g.man.x - g.s.px) < 0.01, 'insan platformanın üstündədir');
+  for (let i = 0; i < 60 * 5 && g.docked; i++) step(DOWN);
+  assert.equal(g.docked, false);
 });
 
 test('qəsəbə evi filizlə və pulla tikilir, sakin bacarıq açır', () => {

@@ -28,7 +28,7 @@
       daily: { day: '', id: '', progress: 0, goal: 0, streak: 0, lastDone: '', complete: false },
       prestige: 0,
       expedition: { active: false, depth: 0, multiplier: 1, pending: [], powers: [], buff: { power: 0, cargo: 0, armor: 0 } },
-      tools: { dynamite: 3 }, machines: [], noise: 0, monster: null,
+      tools: { dynamite: 3 }, noise: 0, monster: null,
       town: { houses: 0, skills: [] },
       stats: { deep: 0, dug: 0, earned: 0 }, last: 0,
     };
@@ -41,7 +41,9 @@
       this.s.expedition = Object.assign({ active: false, depth: 0, multiplier: 1, pending: [], powers: [], buff: {} }, this.s.expedition);
       this.s.expedition.buff = Object.assign({ power: 0, cargo: 0, armor: 0 }, this.s.expedition.buff);
       this.s.tools = Object.assign({ dynamite: 3 }, this.s.tools);
-      this.s.machines = Array.isArray(this.s.machines) ? this.s.machines : [];
+      // Lent və buruq oyundan çıxarılıb: köhnə yaddaşda alınanların pulu qaytarılır
+      if (Array.isArray(this.s.machines)) for (const m of this.s.machines) this.s.money += m.type === 'conveyor' ? 500 : m.type === 'drill' ? 1200 : 0;
+      delete this.s.machines;
       this.s.town = Object.assign({ houses: 0, skills: [] }, this.s.town);
       this.world = world || DQ.World.generate(this.s.layer, this.s.seed, this.isOpen(this.s.layer));
       this.events = [];
@@ -64,10 +66,10 @@
       this.recalc();
       this.s.noise = Math.min(DQ.WORM.limit - 1, this.s.noise || 0);
       this.lavaDist = 99; this.man = null; this.goal = null;
-      this.fresh(!!world);
+      this.fresh();
       this.docked = false;
       // Köhnə yaddaşda qazıcı səthin üstündə dayanırdı
-      if (this.s.py < SURF || (this.s.home && this.s.py <= this.dockY + 1)) { this.surface(); this.man.phase = 'walk'; this.man.x += DQ.MAN.step; }
+      if (this.s.py < SURF || (this.s.home && this.s.py <= this.dockY + 1)) { this.surface(); this.man.phase = 'walk'; }
       this.reveal();
       // Kvota azaldılıbsa, köhnə yaddaşda artıq ödənmiş ola bilər
       if (!this.s.quotaDone && this.quotaList().every(q => q.done >= q.need)) this.deliver();
@@ -155,7 +157,6 @@
       this.updateLandmarks();
       this.updateOrder();
       this.updateMonster(DT);
-      this.updateMachines(DT);
       this.furnace(DT);
       this.fullWarn -= DT; this.bedWarn -= DT;
       this.reveal();
@@ -350,7 +351,6 @@
       for (let k = bits.length - 1; k >= 0; k--) {
         const b = bits[k];
         b.age += DT;
-        if (b.belt) continue; // lentin üstündədir
         const dx = s.px - b.x, dy = s.py - b.y, d = Math.hypot(dx, dy);
         if (d < magnet && count < cap && b.age > 0.12) {
           b.rest = false;

@@ -137,7 +137,7 @@ body:has(#choice:not([hidden])) :is(#hud, #right, #toasts, #haul, #deep, #angry)
 #hint { position: fixed; left: 50%; bottom: calc(88px + var(--bottom)); transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; background: linear-gradient(100deg, #ffd88f, var(--amber)); color: #1c2830; padding: 10px 18px; clip-path: var(--cut-s); pointer-events: none; font-size: 15px; box-shadow: 0 6px 24px rgba(255, 183, 87, .24); }
 
 /* alət paneli: mis çərçivə, içi tünd metal, küncdə say və ya qiymət */
-#tools { position: fixed; left: 50%; width: min(420px, calc(100vw - 16px)); transform: translateX(-50%); bottom: calc(10px + var(--bottom)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; z-index: 2; pointer-events: none; }
+#tools { position: fixed; left: 50%; width: min(230px, calc(100vw - 16px)); transform: translateX(-50%); bottom: calc(10px + var(--bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; z-index: 2; pointer-events: none; }
 #tools button { position: relative; isolation: isolate; min-width: 0; min-height: 68px; padding: 7px 5px 6px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 11.5px; line-height: 1.05; pointer-events: auto; }
 #tools button::before, #tools button::after { content: ""; position: absolute; clip-path: var(--cut-s); }
 #tools button::before { inset: 0; z-index: -2; background: linear-gradient(180deg, #ffc498, #a5602c 12%, #a5602c 82%, #6d3a16); }
@@ -251,15 +251,28 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
 /* emalatxana: ortada qazıcı, yanlarda hissələr */
 .rig { display: grid; grid-template-columns: 66px 1fr 66px; gap: 0; height: 272px; }
 .side { display: grid; grid-template-rows: repeat(4, 1fr); gap: 6px; }
-.bench { position: relative; margin: 0; background: #1d2a30 repeating-linear-gradient(0deg, rgba(140, 190, 205, .09) 0 2px, transparent 2px 16px); }
-.bench::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(140, 190, 205, .09) 0 2px, transparent 2px 16px); }
+/* qəsəbənin evləri: tikilən rəngli, növbəti yarımçıq, qalanları kölgə */
+.homes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 8px 0; padding: 8px 6px 0; background: linear-gradient(180deg, #6fa3cf, #b7d3dc 82%, #5f8f4a 82%); clip-path: var(--cut-s); }
+.homes .px { width: 100%; height: auto; max-width: 96px; margin: 0 auto; }
+.homes .next .px { filter: brightness(.25); opacity: .6; }
+.homes .off .px { filter: brightness(0); opacity: .22; }
+/* emalatxana isti taxta rəngindədir */
+#base[data-tab="shop"] #sheet { --panel: #2c1d15; --panel-2: #432c1f; --line: #6b4630; --dim: #cdb49a; background: linear-gradient(160deg, #38251a, #241710); }
+.bench { position: relative; margin: 0; background: #4d3122; }
 #doll { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .slot { position: relative; background: var(--panel-2); display: grid; place-items: center; align-content: center; gap: 2px; font-size: 12.5px; color: #8d7760; font-variant-numeric: tabular-nums; }
 .slot .px { width: 36px; height: 36px; }
 .slot i { position: absolute; top: 3px; left: 5px; font-size: 12px; color: var(--dim); }
 .slot.can span { color: var(--amber); }
-.slot.on { background: #1d2a30; box-shadow: inset 0 0 0 2px #ffd25a; }
+.slot.on { background: #6a4329; box-shadow: inset 0 0 0 2px #ffd25a; }
 .slot.on i { color: var(--ink); }
+.ammo { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 6px 0 10px; padding: 4px 14px 4px 10px; background: var(--panel-2); color: var(--ink); font-weight: 700; text-align: left; clip-path: var(--cut-s); box-shadow: inset 0 0 0 1px rgba(255, 196, 120, .28); }
+.ammo .px { width: 33px; height: 30px; }
+.ammo span { flex: 1; min-width: 0; }
+.ammo i { padding: 2px 8px 3px; background: #ffd25a; color: #2a1a10; font-weight: 800; clip-path: var(--cut-s); }
+.ammo:disabled { color: #a98d74; }
+.ammo:disabled .px, .ammo:disabled i { opacity: .55; }
+.ammo:not(:disabled):active { filter: brightness(1.2); transform: translateY(2px); }
 .field-kit { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .field-kit .slot { min-height: 64px; }
 .field-kit .slot .px { width: 30px; height: 30px; }
@@ -304,12 +317,11 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
 .held { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; vertical-align: middle; color: var(--ink); }
 .held .px { width: 15px; height: 15px; }
 #dock nav { display: grid; gap: 4px; }
-.dock-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.dock-row.secondary { width: 75%; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-self: center; }
+.dock-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .tab { position: relative; min-width: 0; min-height: 56px; padding: 3px 2px; border: 1px solid rgba(255, 219, 161, .18); background: linear-gradient(180deg, rgba(61, 42, 34, .97), rgba(38, 26, 22, .97)); box-shadow: inset 0 1px rgba(255, 238, 210, .1), 0 2px 0 rgba(0, 0, 0, .3); clip-path: var(--cut-s); display: grid; place-items: center; align-content: center; gap: 2px; font-size: 11px; transition: filter .12s, transform .12s, background .12s; }
 .tab .px { width: 28px; height: 28px; }
 .tab span { max-width: 100%; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1; }
-.tab.on { background: linear-gradient(180deg, #644b38, var(--line)); border-color: rgba(255, 210, 130, .56); }
+.tab.on { background: linear-gradient(180deg, #8a5a36, #5c3a24); border-color: rgba(255, 210, 130, .56); }
 .tab:active { filter: brightness(1.2); transform: translateY(1px); }
 .dot { position: absolute; top: 8px; right: 10px; width: 10px; height: 10px; background: var(--moss); }
 
@@ -341,7 +353,7 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
   #hint { bottom: 92px; }
   body:has(#base.show) #hint { bottom: 28px; left: calc((100vw - 420px) / 2); max-width: calc(100vw - 450px); }
   body:has(#base.show) #angry { right: 434px; bottom: 24px; }
-  #base[data-tab="furnace"] #sheet, #base[data-tab="quota"] #sheet { max-height: calc(100vh - 100px); }
+  #base[data-tab="furnace"] #sheet, #base[data-tab="quota"] #sheet { max-height: calc(100vh - 156px); }
   #hud { width: 210px; top: 16px; left: 18px; }
   #right { top: 14px; right: 18px; }
   #toasts { top: 24px; }
@@ -353,6 +365,7 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
   /* yan çevrilmiş telefon: panel geniş və alçaqdır, qazıcı solda, seçilən hissə sağda */
   #base.open { width: min(680px, calc(100vw - 24px)); }
   #base.open .sellall { display: none; }
+  #base.open #dock nav { grid-template-columns: 1fr 1fr; }
   #sheet { max-height: calc(100vh - 78px); }
   #sheet header { padding-top: 4px; padding-bottom: 2px; }
   .shop { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }

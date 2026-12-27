@@ -160,11 +160,11 @@
         case 'expeditionpower': this.run([0, 7, 12], 0.26, 'triangle', 0.1, 0.08); break;
         case 'daily': this.run([0, 2, 4, 7, 9, 12, 14], 0.28, 'triangle', 0.09, 0.08, 0.5); break;
         case 'resident': for (let i = 0; i < 6; i++) this.tone(260 + (i % 2) * 60, 0.05, 'square', 0.06, 0.6, i * 0.35); break; // çəkic
-        case 'machine': this.tone(180, 0.14, 'square', 0.05, 1.8); this.tone(120, 0.1, 'square', 0.06, 0.7, 0.16); break;
         case 'ingot': this.tone(this.score.hz(4 + Math.floor(Math.random() * 3), 2), 0.18, 'sine', 0.06); break;
-        case 'lift': this.tone(90, 0.85, 'sawtooth', 0.05, 1.5); this.hiss(0.8, 500, 0.08); break;
+        case 'lift': this.tone(150, 0.8, 'triangle', 0.09, 0.6); this.hiss(0.7, 480, 0.06); break;
+        case 'landed': this.tone(170, 0.12, 'triangle', 0.1, 0.6); this.hiss(0.22, 1500, 0.06); break;
         case 'delivered': this.tone(520, 0.12, 'triangle', 0.1, 1.4); break;
-        case 'dock': if (e.a) this.hiss(0.35, 700, 0.18); break;
+        case 'dock': if (e.a) this.hiss(0.35, 700, 0.18); this.tone(84, 0.95, 'triangle', 0.1, 1.9); this.hiss(0.9, 420, 0.06); break;
         case 'lowfuel': this.tone(740, 0.14, 'square', 0.06); this.tone(740, 0.14, 'square', 0.06, 0, 0.22); break;
         case 'full': this.tone(200, 0.16, 'square', 0.06, 0.7); break;
         case 'sealed': this.tone(120, 0.25, 'square', 0.08, 0.6); break;

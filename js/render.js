@@ -57,8 +57,9 @@
       this.ctx = canvas.getContext('2d', { alpha: false });
       this.low = document.createElement('canvas');
       this.lctx = this.low.getContext('2d');
-      this.house = document.createElement('canvas'); this.house.width = 92; this.house.height = 34; // baza binaları
+      this.house = document.createElement('canvas'); this.house.width = 184; this.house.height = 68; // baza binaları, 1 piksel = yarım xana
       this.cam = { x: DQ.HOME_X, y: SURF - 9, set: false };
+      this.off = { x: 0, y: 0 }; this.veil = 0;
       this.fx = [];
       this.texts = [];
       this.rockets = [];
@@ -118,12 +119,14 @@
       this.sky = skyAt(ui.day || 0);
 
       if (this.look && ((this.look.t -= dt) < 0 || !game.docked)) this.look = null; // tikilən evə baxır, sonra insana qayıdır
-      const f = game.focus, tx = (this.look ? this.look.x : f.x + f.vx * 0.12) + (ui.camSide || 0), ty = f.y + f.vy * 0.12 + (ui.camShift || 0);
+      const f = game.focus, off = this.off, soft = cam.set ? 1 - Math.exp(-dt * 3.2) : 1; // panellərin payı ayrıca və yavaş dəyişir
+      off.x += ((ui.camSide || 0) - off.x) * soft; off.y += ((ui.camShift || 0) - off.y) * soft;
+      const tx = (this.look ? this.look.x : f.x + f.vx * 0.12) + off.x, ty = f.y + f.vy * 0.12 + off.y;
       if (!cam.set || Math.hypot(tx - cam.x, ty - cam.y) > 60) { cam.x = tx; cam.y = ty; cam.set = true; }
       const q = 1 - Math.exp(-dt * 7);
       cam.x += (tx - cam.x) * q; cam.y += (ty - cam.y) * q;
       const half = canvas.width / cell / 2;
-      cam.x = half * 2 > W + 8 ? W / 2 : Math.max(half - 4, Math.min(W - half + 4, cam.x));
+      cam.x = half * 2 > W + 8 ? W / 2 : Math.max(half - 4, Math.min(W - half + 4 + off.x * 1.4, cam.x)); // sağdakı panel qədər artıq sürüşür ki, insan altında qalmasın
 
       this.shake *= DQ.calm() ? 0 : Math.exp(-dt * 9);
       this.sx = Math.round((Math.random() - 0.5) * this.shake * cell);
@@ -134,18 +137,19 @@
       this.world(game, ox, oy);
       this.lctx.putImageData(this.img, 0, 0);
       const dark = game.world.layer.open ? this.sky.dark : 0;
-      if (oy < SURF) { this.drawTown(game, ox, oy, dark, dt); this.base(game, ox, oy, dark); }
+      if (oy < SURF) this.drawHills(game, ox, oy, dark);
 
       ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(this.low, 0, 0, cols, rows, ox * cell - left + this.sx, oy * cell - top + this.sy, cols * cell, rows * cell);
 
-      if (oy < SURF) this.drawStars(game, dt);
+      this.bx = this.sx - left; this.by = this.sy - top; // xananın ekrandakı başlanğıcı
+      if (oy < SURF) { this.drawStars(game, dt); this.drawTown(game, dark, dt); this.base(game, dark); }
       this.drawChests(game);
-      this.drawMachines(game);
       this.drawBits(game);
       this.drawMonster(game);
       this.drawHose(game);
+      this.drawHatch(game);
       this.drill(game, dt);
       if (game.hose) { const [x, y, r] = this.nozzle; this.put(DQ.Art.nozzle(), x, y, { r, ax: 0.35 }); }
       this.drawHeat(game);
@@ -156,12 +160,13 @@
       this.drawFx(dt, game);
       this.guide(game, ui);
       if (ui.stick) this.stick(ui.stick);
+      if (this.veil > 0) { ctx.fillStyle = `rgba(8,5,4,${Math.min(1, this.veil).toFixed(3)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); this.veil -= dt * 1.7; } // evə qayıdış qaranlıqdan açılır
     }
 
     world(game, ox, oy) {
       const { cols, rows, buf, pal, time } = this;
       const w = game.world, c = w.c, seen = w.seen, H = w.H, layer = w.layer;
-      const px = game.s.px, py = game.s.py, R = game.st.light, R2 = R * R;
+      const { x: px, y: py } = game.pose, R = game.st.light, R2 = R * R;
       const potionGlow = game.s.effects.glow > 0;
       const flick = 0.985 + Math.sin(time * 11) * 0.015;
       this.glowMap(w, ox, oy);
@@ -195,9 +200,9 @@
         const deep = Math.max(0, Math.min(1, (y - SURF) / 12)); // günün işığı torpağın üstünə düşür, dərinə yox
         const ar = amb[0] + (1 - amb[0]) * deep, ag = amb[1] + (1 - amb[1]) * deep, ab = amb[2] + (1 - amb[2]) * deep;
         for (let i = 0; i < cols; i++, o++) {
-          const x = ox + i;
+          let x = ox + i;
           if (y < SURF && (y < 0 || x < 0 || x >= W || c[row + x] === M.AIR)) { buf[o] = this.skyColor(layer, x, y, h1[i], h2[i]); continue; }
-          if (x < 0 || x >= W) { buf[o] = 0xff0c0a0a; continue; }
+          x = x < 0 ? 0 : x >= W ? W - 1 : x; // dünyanın kənarı son sütunla davam edir
           const n = row + x, m = c[n], v = TEX[((y & 63) << 6) + (x & 63)];
           let p = (m * 4 + v) * 3;
           let r = pal[p], g = pal[p + 1], b = pal[p + 2];
@@ -336,12 +341,13 @@
     }
 
     // Səthdəki baza: anbar, emalatxana, soba, kvota lövhəsi. dark: 0 gündüz .. 0.55 gecə
-    base(game, X, Y, dark) {
+    base(game, dark) {
       const s = game.s, t = this.time, ox = 56, oy = SURF - 30; // binalar ayrıca çəkilir ki, gecə yalnız onlar tündləşsin
       const g = this.house.getContext('2d');
+      g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, 92, 34);
       const lamps = [];
-      const box = (x, up, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x) - ox, SURF - up - oy, w, h); };
+      const box = (x, up, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x * 2) / 2 - ox, SURF - up - oy, w, h); };
 
       // anbar
       box(63, 13, 21, 13, '#8d4a34'); box(63, 13, 21, 1, '#b8674a');
@@ -349,6 +355,12 @@
       box(62, 15, 23, 2, '#54302b'); box(64, 17, 19, 2, '#6d4035'); box(64, 17, 19, 1, '#93584a');
       box(69, 9, 9, 9, '#241815'); box(69, 9, 9, 1, '#e3a93a');
       for (let i = 0; i < 9; i += 2) box(69 + i, 9, 1, 1, '#33231d');
+      for (let j = 2; j < 13; j += 2) { box(63, j, 6, 0.5, '#6d3426'); box(78, j, 6, 0.5, '#6d3426'); }
+      for (const x of [63, 83]) { box(x, 13, 1, 13, '#5f2f24'); box(x, 13, 0.5, 13, '#a55a42'); }
+      for (let i = 0; i < 23; i += 2) { box(62.5 + i, 15, 0.5, 2, '#3f2320'); box(63.5 + i, 17, 0.5, 2, '#54302b'); }
+      box(62, 15, 23, 0.5, '#7d4a3e');
+      box(79.5, 11, 3.5, 4, '#3a2418'); box(80, 10.5, 2.5, 3, '#e0b27a'); box(80.5, 10, 1.5, 2, '#f7b63c'); box(80.5, 10, 1, 0.5, '#fff0b0'); // sikkəli lövhə
+      box(64.5, 8, 3, 4, '#3a2418'); box(65, 7.5, 2, 3, '#3a5068'); box(65, 7.5, 2, 0.5, '#7fa4ba');
       const ids = Object.keys(s.store).slice(0, 6);
       ids.forEach((id, i) => {
         const x = 70 + (i % 3) * 2.6, up = 3 + Math.floor(i / 3) * 3, item = DQ.ITEMS[id];
@@ -365,18 +377,34 @@
       box(87, 10, Math.max(0, Math.round(6 * done / need)), 1, s.quotaDone ? '#a6f07a' : '#f0b13c');
 
       // emalatxana
-      box(114, 12, 14, 12, '#3d5a60'); box(114, 12, 14, 1, '#6b8f95');
-      box(113, 14, 16, 2, '#26393f'); box(117, 7, 5, 7, '#162226');
-      const a = Math.floor(t * 4) & 1;
-      box(118, 18, 4, 4, '#c9d2d6'); box(119, 17, 2, 2, '#26393f');
-      if (a) { box(117, 17, 1, 2, '#c9d2d6'); box(122, 17, 1, 2, '#c9d2d6'); } else { box(119, 19, 2, 1, '#c9d2d6'); }
+      box(114, 13, 14, 13, '#b98142');
+      for (let i = 0; i < 14; i += 2) { box(114 + i, 13, 0.5, 13, '#8a5a2a'); box(114.5 + i, 13, 0.5, 13, '#d6a05c'); }
+      for (let j = 0; j < 8; j += 0.5) { // fronton və dam taxtaları
+        const w = 8.5 - j * 1.02;
+        box(121 - w, 13 + j + 0.5, w * 2, 0.5, j % 2 ? '#a06c34' : '#ad7639');
+        box(121 - w - 0.5, 13 + j + 0.5, 2, 0.5, '#8a4a30'); box(121 - w - 0.5, 13 + j + 0.5, 0.5, 0.5, '#c47a4c'); box(121 + w - 1.5, 13 + j + 0.5, 2, 0.5, '#5f3020');
+      }
+      box(120, 21.5, 2, 1, '#8a4a30'); box(120, 21.5, 2, 0.5, '#c47a4c');
+      box(113, 13.5, 16, 1, '#5f3020'); box(113, 13.5, 16, 0.5, '#9c5a3a');
+      box(114, 1.5, 14, 1.5, '#6d6466'); for (let i = 0; i < 14; i += 3) box(114.5 + i, 1.5, 2, 1, '#988f8c');
+      g.drawImage(DQ.Art.gear(DQ.calm() ? 0 : Math.floor(t * 5) % 6), 117 - ox, 0.5 + SURF - 21 - oy, 8, 8); // damın altında dişli çarx
+      box(116.5, 9.5, 7.5, 9.5, '#4a2c1a'); box(116.5, 9.5, 7.5, 0.5, '#7a4a2a'); // açıq qapı, içəridə iş gedir
+      box(117, 9, 6.5, 9, '#2c1b14'); box(117, 4, 6.5, 4, '#3a2418'); box(117, 1, 6.5, 1, '#6a4428');
+      for (const [x, h] of [[117.5, 2], [119, 3], [120.5, 1.5]]) { box(x, 8.5, 0.5, h, '#8d8690'); box(x - 0.5, 8.5 - h, 1.5, 0.5, '#c9d2d6'); }
+      const hit = !DQ.calm() && t % 1.1 < 0.12;
+      box(119, 3, 3.5, 1, '#9a94a4'); box(120, 2, 1.5, 1, '#5f5866'); box(119.5, 1.5, 2.5, 0.5, '#7d7684'); box(119.5, 3.5, 1.5, 0.5, hit ? '#fff0b8' : '#ff9a3a'); // zindan və qızmar dəmir
+      if (hit && Math.random() < 0.5) this.fx.push({ x: 120.5, y: SURF - 4, vx: (Math.random() - 0.5) * 16, vy: -6 - Math.random() * 8, life: 0.35, max: 0.35, size: 0.6, col: '#ffd25a', g: 40 });
+      box(124.5, 8, 3, 3.5, '#5a3826'); box(125, 7.5, 2, 2.5, '#3a5068'); box(125, 7.5, 2, 0.5, '#7fa4ba');
+      box(112, 3.5, 1.5, 3.5, '#7d7684'); box(112, 3.5, 0.5, 3.5, '#b9b4c2'); box(112.5, 2, 2, 2, '#8a5a34'); box(112.5, 2, 2, 0.5, '#c08450'); // divara söykənən dəmir, yeşik
 
       // soba
       if (s.up.furnace) {
         const on = !!game.smeltTarget(), f = on ? 0.6 + 0.4 * Math.sin(t * 9) : 0;
         box(132, 11, 11, 11, '#7a4038'); box(132, 11, 11, 1, '#a5594c');
         for (let i = 0; i < 5; i++) box(133 + (i & 1) * 3 + (i % 3) * 2, 9 - i, 2, 1, '#5f302b');
-        box(138, 20, 4, 9, '#5f302b'); box(137, 21, 6, 1, '#8f4d42');
+        for (let j = 1; j < 11; j += 1.5) { box(132, j, 11, 0.5, '#5f302b'); for (let i = j % 3 ? 1 : 2.5; i < 11; i += 3) box(132 + i, j + 1, 0.5, 1, '#5f302b'); }
+        for (let i = 0; i < 4; i++) box(133.5 + i * 2.5, 9 - (i % 2) * 3, 1.5, 0.5, '#a5594c');
+        box(138, 20, 4, 9, '#5f302b'); for (let j = 13; j < 20; j += 1.5) box(138, j, 4, 0.5, '#4a2420'); box(138, 20, 0.5, 9, '#8f4d42'); box(137, 21, 6, 1, '#8f4d42');
         box(134, 6, 5, 6, '#1c0f0d');
         if (on) {
           lamps.push(() => { box(134, 4, 5, 4, `rgb(${200 + 55 * f | 0},${80 + 60 * f | 0},30)`); box(135, 3, 3, 3, '#ffd46a'); });
@@ -405,25 +433,25 @@
 
       if (dark > 0.02) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(8,12,38,${(dark * 1.05).toFixed(3)})`; g.fillRect(0, 0, 92, 34); g.globalCompositeOperation = 'source-over'; }
       // işıqlar qaranlıqdan sonra çəkilir: pəncərə, fənər, ocaq
-      box(124, 8, 3, 3, '#ffd98a'); box(124, 8, 3, 1, '#fff0c8');
+      box(125, 7.5, 2, 2.5, '#ffd98a'); box(125, 7.5, 2, 0.5, '#fff0c8'); box(114.5, 8, 1, 1.5, '#ffcf6a');
       box(110, 11, 3, 2, blink ? '#ffcf5a' : '#8a6526');
-      if (dark > 0.25) { box(69, 9, 9, 1, '#ffdf8a'); box(70, 8, 7, 3, 'rgba(255,190,90,.45)'); box(119, 6, 3, 1, 'rgba(255,190,90,.6)'); }
+      if (dark > 0.25) { box(69, 9, 9, 1, '#ffdf8a'); box(70, 8, 7, 3, 'rgba(255,190,90,.45)'); box(117, 8.5, 6.5, 8.5, 'rgba(255,190,90,.22)'); }
       lamps.forEach(f => f());
-      this.lctx.drawImage(this.house, ox - X, oy - Y);
+      this.ctx.drawImage(this.house, ox * this.cell + this.bx, oy * this.cell + this.by, 92 * this.cell, 34 * this.cell);
       if (dark < 0.1) return;
 
-      const l = this.lctx, halo = (x, up, r) => { // piksel işıq dairəsi
-        for (let k = 3; k > 0; k--) { const q = Math.round(r * k / 3); l.fillRect(x - q - X, SURF - up - Math.round(q * 0.8) - Y, q * 2, Math.round(q * 1.6)); }
+      const l = this.ctx, z = this.cell, halo = (x, up, r) => { // piksel işıq dairəsi
+        for (let k = 3; k > 0; k--) { const q = Math.round(r * k / 3); l.fillRect((x - q) * z + this.bx, (SURF - up - Math.round(q * 0.8)) * z + this.by, q * 2 * z, Math.round(q * 1.6) * z); }
       };
       l.globalCompositeOperation = 'lighter';
       l.fillStyle = `rgba(255,170,70,${(dark * 0.16).toFixed(3)})`;
-      halo(125, 7, 9); halo(73, 7, 11); if (blink) halo(111, 10, 6);
+      halo(121, 6, 9); halo(73, 7, 11); if (blink) halo(111, 10, 6);
       l.globalCompositeOperation = 'source-over';
       if (dark > 0.4) for (let i = 0; i < 9; i++) { // işıldaquşlar
         const a = Math.sin(t * (0.9 + i * 0.13) + i * 2.1);
         if (a < 0.15) continue;
         l.fillStyle = `rgba(214,255,120,${(a * 0.9).toFixed(2)})`;
-        l.fillRect(Math.round(52 + i * 12 + Math.sin(t * 0.4 + i * 1.7) * 6) - X, Math.round(SURF - 5 - i % 4 * 3 - Math.sin(t * 0.7 + i) * 2) - Y, 1, 1);
+        this.rect(52 + i * 12 + Math.sin(t * 0.4 + i * 1.7) * 6, SURF - 5 - i % 4 * 3 - Math.sin(t * 0.7 + i) * 2, 0.7, 0.7, l.fillStyle);
       }
     }
 
@@ -457,7 +485,6 @@
         const [x, y] = this.toScreen(b.x, b.y);
         if (x < -9 || y < -9 || x > this.canvas.width || y > this.canvas.height) continue;
         const o = ORES[b.ore];
-        if (b.belt) { this.put(DQ.Art.lump(o.id), b.x, b.y, { k: 0.6 }); continue; }
         ctx.fillStyle = css(o.color); ctx.fillRect(x - z / 2, y - z / 2, z, z);
         ctx.fillStyle = css(o.hi); ctx.fillRect(x - z / 2, y - z / 2, z / 2, z / 2);
       }
@@ -466,7 +493,7 @@
     // Qazıcı: görünüşü js/drill.js çəkir, burada yalnız hərəkəti və effektləri
     drill(game, dt) {
       const { ctx, cell } = this, s = game.s, R = game.st.radius, tier = DQ.drillTier(s.lv), look = DQ.Drill.LOOKS[tier];
-      const moving = Math.hypot(game.vx, game.vy), fuel = s.fuel > 0, [x, y] = this.toScreen(s.px, s.py);
+      const moving = Math.hypot(game.vx, game.vy), fuel = s.fuel > 0, pose = game.pose, [x, y] = this.toScreen(pose.x, pose.y);
 
       // pərlər: dayananda yığılır, uçanda yarımaçıq, qazanda tam açıq
       const open = game.dig > 0.1 ? 1 : moving > 3 ? 0.45 : 0;
@@ -498,7 +525,7 @@
 
       const e = this.grow - 1, grow = Math.max(0.02, 1 + 2.7 * e * e * e + 1.7 * e * e); // yeni pərlər yaylanaraq çıxır
       const j = game.dig * 0.12 * cell * (game.digHard > 2.7 ? 2 : 1), jolt = () => (Math.random() - 0.5) * j;
-      DQ.Drill.draw(ctx, { tier, skin: s.skin, R, face: game.face, spin: this.spin, open: this.open, heat: this.heat, grow, thrust: moving > 3 && fuel, dead: !fuel, time: this.time, up: s.up }, x + jolt(), y + jolt(), cell);
+      DQ.Drill.draw(ctx, { tier, skin: s.skin, R, face: pose.face, spin: this.spin, open: this.open, heat: this.heat, grow, thrust: moving > 3 && fuel, dead: !fuel, time: this.time, up: s.up }, x + jolt(), y + jolt(), cell);
 
       if (this.flash > 0) { // təkamül halqası
         ctx.strokeStyle = look.light; ctx.lineWidth = (0.3 + this.flash * 1.5) * cell; ctx.globalAlpha = Math.min(1, this.flash * 2);

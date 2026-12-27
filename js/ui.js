@@ -112,9 +112,6 @@
       else if (a === 'useTool') {
         if (!g.useTool(id)) this.toast(t(id === 'dynamite' ? 'e_noDynamite' : 'e_noPipe'), 'warn');
       }
-      else if (a === 'placeMachine') {
-        if (!g.placeMachine(id)) this.toast(t('e_machine'), 'warn');
-      }
       else if (a === 'buyDynamite') {
         if (!g.buyDynamite()) this.toast(t('e_noDynamite'), 'warn');
       }
@@ -182,11 +179,9 @@
       const g = this.app.game, s = g.s, st = g.st;
       this.set('tools', g.docked || this.app.paused || s.expedition.pending.length > 0, (e, v) => { e.hidden = v; });
       if (!g.docked) {
-        const [bomb, hose, belt, rig] = $('tools').children, badge = (b, v, off) => { if (b.lastChild.textContent !== v) b.lastChild.textContent = v; b.classList.toggle('off', off); };
+        const [bomb, hose] = $('tools').children, badge = (b, v, off) => { if (b.lastChild.textContent !== v) b.lastChild.textContent = v; b.classList.toggle('off', off); };
         badge(bomb, String(s.tools.dynamite), !s.tools.dynamite);
         hose.setAttribute('aria-pressed', !!g.hose);
-        badge(belt, DQ.money(DQ.MACHINE.conveyor), s.money < DQ.MACHINE.conveyor);
-        badge(rig, DQ.money(DQ.MACHINE.drill), s.money < DQ.MACHINE.drill);
       }
       const text = (e, v) => { e.textContent = v; }, width = (e, v) => { e.style.transform = `scaleX(${v})`; };
       const ratio = v => Math.round(Math.max(0, Math.min(1, v)) * 200) / 200;
@@ -302,15 +297,14 @@
         btn('furnace', t('furnaceTab'), g.canBuy('furnace') && !g.s.up.furnace),
         btn('quota', g.s.quotaDone ? t('quota') + ' ✓' : t('quota') + ' ' + Math.floor(done / need * 100) + '%', canGive || g.s.quotaDone),
         btn('expedition', t('expedition'), g.s.expedition.active),
-        btn('factory', t('factory'), g.s.machines.length > 0),
         btn('town', t('town'), g.s.town.houses > 0),
       ];
       const o = g.s.order, ready = g.orderReady();
       $('dock').innerHTML = (o ? `<button data-act="order" class="ticket${ready ? ' ready' : ''}" ${ready ? '' : 'disabled'}>${icon('order')}
         <span class="grow"><small>${t(ready ? 'orderGive' : 'order')} <i data-live="order"></i></small><span class="wants">${this.wants(o)}</span></span><b class="n">${DQ.money(o.pay)}</b></button>` : '') +
         `<button data-act="sellall" class="sellall" ${g.sellable() ? '' : 'disabled'}><span>${t('sellAll')}</span><b class="n" data-live="all">${DQ.money(g.sellable())}</b></button>` +
-        `<nav><div class="dock-row">${tabs.slice(0, 4).join('')}</div>` +
-        `<div class="dock-row secondary">${tabs.slice(4).join('')}</div></nav>`;
+        `<nav><div class="dock-row">${tabs.slice(0, 3).join('')}</div>` +
+        `<div class="dock-row">${tabs.slice(3).join('')}</div></nav>`;
       this.sig = this.signature();
       this.live();
     }
@@ -398,8 +392,9 @@
         return `<button data-act="pick" data-id="${id}" class="slot${id === this.pick ? ' on' : ''}${g.canBuy(id) ? ' can' : ''}" aria-pressed="${id === this.pick}" aria-label="${t('up_' + id)}, ${lv}">
           ${icon(id)}<i>${lv}</i><span>${full ? t('max') : DQ.money(DQ.upgradeCost(id, lv))}</span></button>`;
       };
-      return `<div class="shop"><div class="rig"><div class="side">${LEFT.map(slot).join('')}</div><div class="bench"><canvas id="doll"></canvas></div><div class="side">${RIGHT.map(slot).join('')}</div></div>
+      return `<div class="shop"><div><div class="rig"><div class="side">${LEFT.map(slot).join('')}</div><div class="bench"><canvas id="doll"></canvas></div><div class="side">${RIGHT.map(slot).join('')}</div></div>
         <h3>${t('fieldKit')}</h3><div class="field-kit">${FIELD_KIT.map(slot).join('')}</div>
+        <button class="ammo" data-act="buyDynamite" ${g.docked && s.money >= DQ.BOMB.price ? '' : 'disabled'}>${DQ.Art.img('tooldynamite', DQ.Art.tool('dynamite'))}<span>${t('buyDynamite')}</span><i>×${s.tools.dynamite}</i></button></div>
         <div>${this.upgradeBox(this.pick)}${this.heads()}${this.journal()}</div></div>`;
     }
 
@@ -442,7 +437,8 @@
       const up = more ? Object.assign({}, s.up, { [id]: s.up[id] + 1 }) : s.up, cx = w >> 1, cy = (h >> 1) - 2;
       const R = Math.min(6.2 + 0.35 * up.size, w / 11.4), k = R * 4;
       const spr = DQ.Drill.sprite({ tier: DQ.drillTier(s.lv), skin: s.skin, R, face: Math.PI / 2, spin: this.clock * 0.5, open: 1, heat: 0, grow: 1, thrust: id === 'engine', dead: false, time: this.clock, up }, 8);
-      g.clearRect(0, 0, w, h);
+      g.imageSmoothingEnabled = false;
+      g.clearRect(0, 0, w, h); g.drawImage(Scenes.bench(w, h), 0, 0, w, h);
       g.drawImage(spr, cx - spr.width / 4, cy - spr.height / 4, spr.width / 2, spr.height / 2);
 
       if (id === 'size') { // enini göstərən ölçü xətti
@@ -536,19 +532,10 @@
       </div>`;
     }
 
-    tab_factory() {
-      const g = this.app.game, s = g.s;
-      return `<div class="foot"><p class="note">${t('factoryInfo')}</p>
-        <div class="split"><span>${t('dynamite')}</span><b>${s.tools.dynamite}</b></div>
-        <div class="split"><span>${t('conveyor')}</span><b>${s.machines.filter(m => m.type === 'conveyor').length}</b></div>
-        <div class="split"><span>${t('autoDrill')}</span><b>${s.machines.filter(m => m.type === 'drill').length}</b></div>
-        <p class="note">${t('machinesHere', s.machines.length, DQ.MACHINE.max)} · ${t('factoryCosts')}</p>
-        <button class="wide" data-act="buyDynamite" ${g.docked && s.money >= DQ.BOMB.price ? '' : 'disabled'}>${t('buyDynamite')}</button></div>`;
-    }
-
     tab_town() {
       const g = this.app.game, s = g.s, cost = (s.town.houses + 1) * 400;
-      return `<div class="foot"><p class="note">${t('townInfo')}</p>
+      const homes = [0, 1, 2, 3, 4].map(i => `<div class="${i < s.town.houses ? '' : i === s.town.houses ? 'next' : 'off'}">${DQ.Art.img('house' + i, DQ.Art.house(i))}</div>`).join('');
+      return `<div class="foot"><p class="note">${t('townInfo')}</p><div class="homes">${homes}</div>
         <div class="split"><span>${t('residents')}</span><b>${s.town.houses}</b></div>
         <p class="note">${s.town.skills.map(id => t('skill_' + id)).join(' · ')}</p>
         <p class="note">${s.town.houses < 5 ? t('townNext', DQ.money(cost), t('skill_' + ['power', 'cargo', 'armor', 'fuel', 'magnet'][s.town.houses])) : t('townMax')}</p>
@@ -664,7 +651,6 @@
       else if (e.type === 'monsterwake') this.toast(t('e_monsterwake'), 'warn');
       else if (e.type === 'monsterlava') this.toast(t('e_monsterlava'), 'good');
       else if (e.type === 'monstergone') this.toast(t('e_monstergone'), 'good');
-      else if (e.type === 'machine') this.toast(t('e_machinebuilt'), 'good');
       else if (e.type === 'resident') this.toast(t('e_resident', e.a), 'good');
       else if (e.type === 'chest' && e.d !== 'rare') this.banner(t('chest'), e.a === 'money' ? '+' + DQ.money(e.b) : e.a === 'potion' ? t('c_potion', DQ.itemName(e.b)) : t('c_' + e.a, e.b));
       else if (e.type === 'promo') { this.banner('+$' + e.a, e.b); this.app.save(); }

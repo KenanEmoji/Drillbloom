@@ -76,6 +76,39 @@
     }
   }
 
+  // --- emalatxana: taxta divar, asılmış alətlər, lampa, dəzgah və qazıcının dayağı ---
+  const bench = (w, h) => still(`bench${w}x${h}`, w, h, () => {
+    const cx = w >> 1, top = h - 20;
+    for (let x = 0, i = 0; x < w; x += 9, i++) { // divar taxtaları
+      const c = ['#4d3122', '#553726', '#482d1f'][Math.floor(hash(i, 4) * 3)];
+      R(x, 0, 9, h, c); R(x, 0, 1, h, '#38221a'); R(x + 1, 0, 1, h, '#64422e');
+      for (let k = 0; k < 4; k++) R(x + 3 + hash(i, k) * 4, hash(k, i + 9) * h, 1, 5 + hash(i, k + 3) * 9, '#40281c');
+    }
+    const hang = (x, y, f) => { R(x, y - 2, 1, 2, '#d9a441'); f(x, y); };
+    const S = ['#c9c2c8', '#938c98', '#5f5866'], H = ['#c98a4c', '#8f5a30'];
+    for (const [a, b] of [[3, cx - 24], [cx + 24, w - 3]]) if (b - a > 10) { R(a, 9, b - a, 3, '#7d4f30'); R(a, 9, b - a, 1, '#a8703f'); R(a, 12, b - a, 1, 'rgba(0,0,0,.35)'); }
+    // solda çəkic və açar, sağda mişar və kəlbətin
+    hang(8, 14, (x, y) => { R(x - 4, y, 9, 4, S[1]); R(x - 4, y, 9, 1, S[0]); R(x, y + 4, 2, 13, H[0]); R(x + 1, y + 4, 1, 13, H[1]); });
+    hang(20, 14, (x, y) => { R(x - 2, y, 2, 4, S[1]); R(x + 2, y, 2, 4, S[1]); R(x - 2, y + 3, 6, 2, S[1]); R(x, y + 5, 2, 12, S[1]); R(x, y + 5, 1, 12, S[0]); });
+    hang(w - 9, 14, (x, y) => { R(x - 3, y, 7, 5, H[0]); R(x - 1, y + 1, 3, 2, '#4d3122'); for (let k = 0; k < 14; k++) { R(x - 3 + (k >> 2), y + 5 + k, 6 - (k >> 2), 1, k & 1 ? S[1] : S[0]); } });
+    hang(w - 21, 14, (x, y) => { R(x - 2, y, 1, 4, S[0]); R(x + 2, y, 1, 4, S[1]); R(x - 1, y + 3, 3, 3, S[2]); R(x - 2, y + 6, 1, 9, '#c4513a'); R(x + 2, y + 6, 1, 9, '#8f3328'); });
+    // dəzgah: üstü, qabağı, ayaqları
+    R(0, top - 1, w, 1, 'rgba(0,0,0,.35)'); R(0, top, w, 4, '#a8703f'); R(0, top, w, 1, '#d9a26c'); R(0, top + 4, w, 1, '#5a3820');
+    R(0, top + 5, w, h, '#6f4629'); for (let x = 0; x < w; x += 27) { R(x, top + 5, 1, 15, '#4a2c1a'); BOX(x + 6, top + 9, 16, 7, ['#a8703f', '#8a5a34', '#5a3820']); R(x + 12, top + 12, 4, 1, '#f7b63c'); }
+    // üstündə məngənə, bolt qutusu, yonqar
+    BOX(5, top - 8, 7, 8, S); BOX(14, top - 8, 4, 8, S); R(18, top - 5, 6, 2, S[1]); R(23, top - 7, 1, 6, S[0]);
+    BOX(w - 19, top - 6, 14, 6, ['#e08a70', '#b4584a', '#7a382f']); for (let k = 0; k < 6; k++) R(w - 18 + k * 2, top - 8 + (k % 3), 2, 2, k & 1 ? S[0] : '#f7b63c');
+    for (let k = 0; k < 16; k++) R(hash(k, 1) * w, top + hash(k, 2) * 3, 2, 1, '#e0b27a');
+    // qazıcının dayağı
+    B(cx - 12, top - 4, 24, 4, S[2]); R(cx - 11, top - 4, 22, 1, S[0]); R(cx - 3, h >> 1, 6, top - 4 - (h >> 1), '#4a4450'); R(cx - 3, h >> 1, 1, top - 4 - (h >> 1), S[1]);
+    // lampa və işığı
+    const beam = g.createLinearGradient(0, 8, 0, top); beam.addColorStop(0, 'rgba(255,214,130,.42)'); beam.addColorStop(1, 'rgba(255,190,100,.08)');
+    g.fillStyle = beam; g.beginPath(); g.moveTo(cx - 8, 8); g.lineTo(cx + 8, 8); g.lineTo(cx + w * 0.42, top); g.lineTo(cx - w * 0.42, top); g.fill();
+    R(cx, 0, 1, 3, '#1a100c'); B(cx - 4, 2, 9, 3, '#2f7f86'); B(cx - 9, 4, 19, 4, '#2f7f86'); R(cx - 8, 4, 17, 1, '#6fc0c4'); R(cx - 5, 8, 11, 2, '#fff0c0');
+    const edge = g.createRadialGradient(cx, h * 0.45, h * 0.35, cx, h * 0.45, Math.max(w, h) * 0.75); edge.addColorStop(0, 'rgba(20,10,6,0)'); edge.addColorStop(1, 'rgba(20,10,6,.55)');
+    g.fillStyle = edge; g.fillRect(0, 0, w, h);
+  });
+
   // --- soba ---
   const TRIM = [['#e08a70', '#b4584a', '#7a382f'], ['#ffffff', '#b9b4c2', '#6d6878'], ['#ffe89a', '#e8ac34', '#96621a'], ['#c8fff6', '#46c4c8', '#1f6f80']]; // hər 3 səviyyədə yeni metal
   const FIRE = [['#e8481a', '#ff9a2a', '#ffe27a'], ['#e8481a', '#ff9a2a', '#ffe27a'], ['#f0621a', '#ffb52a', '#fff2a8'], ['#2a7fe0', '#5fd0ff', '#f0ffff']];
@@ -221,5 +254,5 @@
     fn(w, h);
   }
 
-  DQ.Scenes = { paint, store, forge, bit, map, ROW };
+  DQ.Scenes = { paint, store, bench, forge, bit, map, ROW };
 })(globalThis.DQ = globalThis.DQ || {});
