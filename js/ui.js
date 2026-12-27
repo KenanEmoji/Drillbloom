@@ -95,7 +95,7 @@
       this.app.sound.event({ type: 'click' });
       if (a === 'tab') { this.open(this.tab === id ? null : id); if (this.tab === id) this.visit(id); }
       else if (a === 'close') this.open(null);
-      else if (a === 'dive') { this.open(null); g.walkTo(s.px); }
+      else if (a === 'dive') { this.open(null); g.dive(); }
       else if (a === 'sellall') { this.coins(Object.keys(s.store).filter(k => !s.keep[k])); if (g.sellAll() && s.tut === 3) s.tut = 4; }
       else if (a === 'sellsel') { this.coins([...this.sel]); if (g.sellMany([...this.sel]) && s.tut === 3) s.tut = 4; }
       else if (a === 'sell10') { this.coins([id]); if (g.sell(id, false, 10) && s.tut === 3) s.tut = 4; }
@@ -167,7 +167,7 @@
     // Yer üstündə toxunuş. Panel yalnız binanın özünə toxunanda açılır; was: toxunanda açıq olan panel
     tap(x, y, was) {
       const app = this.app, g = app.game, hit = g.docked ? app.view.hit(g, x, y) : '';
-      if (hit === 'drill') this.act('dive');
+      if (hit === 'drill') { const b = document.querySelector('#dock .dive'); if (b) { b.classList.remove('here'); void b.offsetWidth; b.classList.add('here'); } } // minmək üçün orta düyməni göstərir
       else if (hit === 'guest') { g.walkTo(DQ.GUEST_X - 9); this.act('order'); }
       else if (hit) { if (hit !== was) this.act('tab', hit); }
       else if (!was) g.walkTo(app.view.worldX(x));
@@ -201,10 +201,14 @@
       this.set('hulltxt', String(Math.ceil(s.hull)), text);
       this.set('cargobar', ratio(g.cargoCount / st.cargo), width);
       this.set('cargotxt', g.cargoCount + '/' + st.cargo, text);
-      const loud = s.monster ? 'wake' : s.noise > 66 ? 'loud' : s.noise > 33 ? 'mid' : '';
-      this.set('noiserow', g.docked || !g.wormHere ? null : loud, (e, v) => { e.hidden = v === null; e.dataset.k = v || ''; });
-      this.set('noisebar', ratio(s.noise / DQ.WORM.limit), width);
-      this.set('noisetxt', Math.round(s.noise) + '%', text);
+      const boss = s.monster && !g.docked ? s.monster : null, loud = boss ? 'wake' : s.noise > 66 ? 'loud' : s.noise > 33 ? 'mid' : '';
+      this.set('noiserow', g.docked || !g.bossHere ? null : loud, (e, v) => { e.hidden = v === null; e.dataset.k = v || ''; });
+      this.set('noiseicon', (boss ? boss.kind : '') + DQ.lang, e => { // boss gələndə səsin yerində onun üzü və canı durur
+        e.innerHTML = boss ? DQ.Art.img('face' + boss.kind, DQ.bossFace(boss.kind)) : icon('sound'); e.setAttribute('aria-label', t(boss ? 'boss_' + boss.kind : 'noise'));
+      });
+      const share = boss ? boss.hp / boss.max : s.noise / DQ.BOSS.limit;
+      this.set('noisebar', ratio(share), width);
+      this.set('noisetxt', Math.ceil(share * 100) + '%', text);
       const low = !g.docked && s.fuel < st.fuel * 0.3;
       const orderUrgent = !g.docked && s.order && s.order.until - s.play <= 30 && s.order.until > s.play;
       this.set('vignette', s.hull < st.hull * 0.5 && g.inLava ? 'burn' : low ? 'low' : orderUrgent ? 'urgent' : '', (e, v) => { e.className = v; });
@@ -231,7 +235,8 @@
         DQ.flower($('flower'), daily, this.bloom ? 116 : 38);
       });
 
-      const tut = g.docked && !s.rode && (s.tut === 0 || s.tut > 4) ? 'tutWalk' : s.tut < 5 ? 'tut' + s.tut : '';
+      const fight = !boss || Object.keys(s.kills).length ? '' : boss.mode === 'wind' || boss.mode === 'dash' ? 'bossDodge' : boss.mode === 'tired' ? 'bossHit' : boss.mode === 'come' && boss.kind === 'mole' ? 'bossHush' : ''; // ilk qələbəyə qədər ipucu
+      const tut = fight || (boss ? '' : g.docked && !s.rode && (s.tut === 0 || s.tut > 4) ? 'tutWalk' : s.tut < 5 ? 'tut' + s.tut : '');
       this.set('hint', tut + DQ.lang, e => { e.textContent = tut ? t(tut) : ''; e.hidden = !tut; });
 
       this.leaveDoor();
@@ -339,7 +344,7 @@
       this.shelf = ids;
       for (const id of this.sel) if (!s.store[id]) this.sel.delete(id); // satılan yeşik seçimdən çıxır
       const trend = id => { const d = Math.round((g.price(id).mult - 1) * 100); return `<i class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'}${Math.abs(d)}%</i>`; };
-      const shelves = `<div class="scene shelves" style="height:${rows * Scenes.ROW * 2}px;--c:${cols}"><canvas id="pic"></canvas>${ids.map(id =>
+      const shelves = `<div class="scene shelves" style="height:${(Scenes.TOP + rows * Scenes.ROW) * 2}px;--c:${cols}"><canvas id="pic"></canvas>${ids.map(id =>
         `<button data-act="crate" data-id="${id}" class="crate" aria-pressed="${this.sel.has(id)}" aria-label="${DQ.itemName(id)}">${g.ordered(id) ? icon('order', 'l') : ''}${s.keep[id] ? icon('lock', 'r') : ''}
           <span class="tag" data-live="n:${id}"></span></button>`).join('')}</div>`;
       if (!ids.length) return `<div class="shop">${shelves}<p class="note">${t('storeEmpty')}</p></div>`;
@@ -360,18 +365,18 @@
     }
     pic_store(w, h) {
       const st = this.app.game.s.store;
-      Scenes.store(w, h, { boxes: this.shelf.map((id, i) => ({ id, n: st[id] || 0, x: Math.round((i % this.cols + 0.5) * w / this.cols), row: Math.floor(i / this.cols), on: this.sel.has(id) })) });
+      Scenes.store(w, h, { t: this.clock, boxes: this.shelf.map((id, i) => ({ id, n: st[id] || 0, x: Math.round((i % this.cols + 0.5) * w / this.cols), row: Math.floor(i / this.cols), on: this.sel.has(id) })) });
     }
     coins(ids) { // satılan yeşiklərdən pul sıçrayır
       if (this.tab !== 'store') return;
       const w = $('pic').width / 2;
       for (const id of ids) {
         const i = this.shelf.indexOf(id);
-        for (let k = 0; i >= 0 && k < 5; k++) this.bits.push({ k: 'coin', t: -k * 0.03, x: (i % this.cols + 0.5) * w / this.cols + (Math.random() - 0.5) * 20, y: Math.floor(i / this.cols) * Scenes.ROW + 18, vx: (Math.random() - 0.5) * 60, vy: -70 - Math.random() * 50 });
+        for (let k = 0; i >= 0 && k < 5; k++) this.bits.push({ k: 'coin', t: -k * 0.03, x: (i % this.cols + 0.5) * w / this.cols + (Math.random() - 0.5) * 20, y: Scenes.TOP + Math.floor(i / this.cols) * Scenes.ROW + 18, vx: (Math.random() - 0.5) * 60, vy: -70 - Math.random() * 50 });
       }
     }
 
-    // Anbar, soba və xəritənin kətanı eynidir: #pic
+    // Bütün səhnələrin kətanı eynidir: #pic
     paint(dt) {
       const c = $('pic');
       if (!c) return;
@@ -535,27 +540,30 @@
 
     tab_expedition() {
       const e = this.app.game.s.expedition, g = this.app.game;
-      const powers = e.powers.length ? `<p>${t('expeditionPowers')}: ${e.powers.map(id => t('expPower_' + id)).join(', ')}</p>` : '';
-      return `<div class="foot">
-        <p class="note">${t('expeditionInfo')}</p>
-        <div class="split"><span>${t('expeditionDepth')}</span><b>${e.depth}</b></div>
-        <div class="split"><span>${t('expeditionPay')}</span><b>×${e.multiplier}</b></div>
-        ${powers}
-        ${e.active
-          ? `<p class="note">${t('expeditionActive')}</p><button class="wide" data-act="returnExpedition" ${g.docked ? '' : 'disabled'}>${t('returnExpedition')}</button>`
-          : `<button class="wide" data-act="startExpedition" ${g.docked ? '' : 'disabled'}>${t('startExpedition')}</button>`}
-      </div>`;
+      const marks = [5, 4, 3, 2, 1].map(n => `<b class="${e.active && n <= e.multiplier ? 'on' : ''}">×${n}</b>`).join('');
+      const perks = e.powers.length ? `<div class="perks" aria-label="${t('expeditionPowers')}">${e.powers.map(id => `<div class="on" title="${t('expPower_' + id)}">${icon(id)}</div>`).join('')}</div>` : '';
+      return `<div class="shop"><div><div class="scene trek"><canvas id="pic"></canvas><div class="marks" aria-label="${t('expeditionPay')}: ×${e.multiplier}">${marks}</div>
+        ${e.active ? `<span class="tag" title="${t('expeditionDepth')}">▼ ${e.depth}</span>` : ''}</div></div>
+        <div>${perks}<p class="note">${t(e.active ? 'expeditionActive' : 'expeditionInfo')}</p>
+        <button class="wide" data-act="${e.active ? 'returnExpedition' : 'startExpedition'}" ${g.docked ? '' : 'disabled'}>${t(e.active ? 'returnExpedition' : 'startExpedition')}</button></div></div>`;
+    }
+    pic_expedition(w, h) {
+      const s = this.app.game.s, e = s.expedition;
+      Scenes.trek(w, h, { t: this.clock, on: e.active, depth: e.depth, drill: { tier: DQ.drillTier(s.lv), skin: s.skin, up: s.up } });
     }
 
     tab_town() {
-      const g = this.app.game, s = g.s, cost = (s.town.houses + 1) * 400;
-      const homes = [0, 1, 2, 3, 4].map(i => `<div class="${i < s.town.houses ? '' : i === s.town.houses ? 'next' : 'off'}">${DQ.Art.img('house' + i, DQ.Art.house(i))}</div>`).join('');
-      return `<div class="foot"><p class="note">${t('townInfo')}</p><div class="homes">${homes}</div>
-        <div class="split"><span>${t('residents')}</span><b>${s.town.houses}</b></div>
-        <p class="note">${s.town.skills.map(id => t('skill_' + id)).join(' · ')}</p>
-        <p class="note">${s.town.houses < 5 ? t('townNext', DQ.money(cost), t('skill_' + ['power', 'cargo', 'armor', 'fuel', 'magnet'][s.town.houses])) : t('townMax')}</p>
-        <button class="wide" data-act="buildHouse" ${g.docked && s.town.houses < 5 && s.money >= cost && (s.store.copper || 0) >= 20 && (s.store.iron || 0) >= 10 ? '' : 'disabled'}>${t('buildHouse')}</button></div>`;
+      const g = this.app.game, s = g.s, n = s.town.houses, cost = (n + 1) * 400, SKILL = ['power', 'cargo', 'armor', 'fuel', 'magnet'], ore = { copper: 20, iron: 10 };
+      const perks = SKILL.map((id, i) => `<div class="${i < n ? 'on' : i === n ? 'next' : ''}" title="${t('skill_' + id)}" aria-label="${t('skill_' + id)}">${DQ.Art.img('folk' + i, DQ.Art.folk(i, 0))}${icon(id === 'fuel' ? 'tank' : id)}</div>`).join(''); // hər sakin öz bacarığını gətirir
+      const asks = Object.keys(ore).map(id => `<span class="${(s.store[id] || 0) >= ore[id] ? 'ok' : ''}">${itemIcon(id)}${Math.min(ore[id], s.store[id] || 0)}/${ore[id]}</span>`).join('');
+      const can = g.docked && s.money >= cost && Object.keys(ore).every(id => (s.store[id] || 0) >= ore[id]);
+      return `<div class="shop"><div><div class="scene hamlet"><canvas id="pic"></canvas></div></div>
+        <div><div class="perks">${perks}</div>
+        ${n < 5 ? `<div class="split needs"><span>${t('skill_' + SKILL[n])}</span><div class="asks">${asks}</div></div>
+        <button class="wide buy" data-act="buildHouse" ${can ? '' : 'disabled'}><span>${t('buildHouse')}</span><b class="n">${DQ.money(cost)}</b></button>` : `<p class="note">${t('townMax')}</p>`}
+        ${n ? '' : `<p class="note">${t('townInfo')}</p>`}</div></div>`;
     }
+    pic_town(w, h) { Scenes.town(w, h, { t: this.clock, n: this.app.game.s.town.houses }); }
 
     pic_quota(w, h, dt) {
       const s = this.app.game.s, trip = this.trip, half = v => Math.round(v / 2);
@@ -663,7 +671,6 @@
       else if (e.type === 'expeditionreturn') this.toast(t('e_expeditionreturn', DQ.money(e.a)), 'good');
       else if (e.type === 'expeditionlost') this.toast(t('e_expeditionlost'), 'warn');
       else if (e.type === 'hose' && e.a < 0) this.toast(t('e_hoselost'), 'warn');
-      else if (e.type === 'monsterwake') this.toast(t('e_monsterwake'), 'warn');
       else if (e.type === 'monsterlava') this.toast(t('e_monsterlava'), 'good');
       else if (e.type === 'monstergone') this.toast(t('e_monstergone'), 'good');
       else if (e.type === 'resident') this.toast(t('e_resident', e.a), 'good');

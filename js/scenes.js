@@ -1,4 +1,4 @@
-// Baza panellərinin səhnələri: anbar rəfləri, kərpic soba, şaxta xəritəsi.
+// Baza panellərinin səhnələri: anbar zirzəmisi, soba, şaxta xəritəsi, qəsəbə küçəsi, ekspedisiya mağarası. Hərəsinin öz rəngi var.
 // Vahid: 1 iri piksel = 2 ekran pikseli. Vəziyyət ui.js-dən gəlir, burada yalnız çəkiliş var.
 (function (DQ) {
   'use strict';
@@ -11,6 +11,7 @@
   const B = (x, y, w, h, c) => { R(x + 1, y, w - 2, h, c); R(x, y + 1, w, h - 2, c); }; // küncləri kəsik
   const BOX = (x, y, w, h, [hi, c, lo]) => { B(x - 1, y - 1, w + 2, h + 2, '#120b09'); B(x, y, w, h, c); R(x + 1, y, w - 2, 1, hi); R(x + 1, y + h - 1, w - 2, 1, lo); };
   const ore = id => ORES[ITEMS[id].ore];
+  const pix = (im, x, y) => g.drawImage(im, Math.round(x * 2) / 2, Math.round(y * 2) / 2, im.width / 2, im.height / 2); // Art şəkilləri: 1 piksel = yarım vahid
 
   // Dəyişməyən hissələr bir dəfə çəkilib saxlanılır
   const kept = new Map();
@@ -43,18 +44,42 @@
 
   // --- anbar ---
   const ROW = 48; // bir rəfin hündürlüyü: qalaq, yeşik, taxta, yazı
+  const TOP = 22; // rəflərin üstündəki tir: fənərlər və yatan pişik
   const CRATE = ['#c98d58', '#8d5a34', '#5a3820'];
   const wall = (w, h) => still(`wall${w}x${h}`, w, h, () => {
-    for (let j = 0; j < h; j += 6) {
-      R(0, j, w, 6, '#39241a'); R(0, j, w, 1, '#452c20'); R(0, j + 5, w, 1, '#26160f');
-      for (let i = 0; i < w / 18; i++) R(hash(i, j) * w, j + 2, 6, 1, '#2f1c14');
+    R(0, 0, w, h, '#1d2619');
+    for (let j = 0, y = 0; y < h; j++, y += 9) for (let i = -1; i * 16 < w; i++) { // mamırlı daş hörgü
+      const x = i * 16 + (j % 2) * 8, q = hash(i + 3, j), c = [[78, 90, 66], [68, 80, 58], [88, 100, 74], [62, 72, 54]][Math.floor(q * 4)];
+      R(x, y, 15, 8, rgb(c)); R(x, y, 15, 1, rgb(c, 1.28)); R(x, y + 7, 15, 1, rgb(c, 0.72)); R(x + 14, y, 1, 8, rgb(c, 0.8)); R(x + 3 + q * 7, y + 3, 3, 1, rgb(c, 0.8));
+      if (hash(i, j + 7) > 0.62) for (let k = 0; k < 15; k++) { const d = Math.floor(hash(x + k, j) * 4); R(x + k, y - 1, 1, 1 + d, '#6f9340'); if (d > 1) R(x + k, y - 1, 1, 1, '#9cc25a'); }
     }
-    for (let y = 33; y < h; y += ROW) {
-      R(0, y + 4, w, 3, 'rgba(0,0,0,.35)');
-      R(0, y, w, 4, '#a87146'); R(0, y, w, 1, '#d9a26c'); R(0, y + 3, w, 1, '#6a4226');
-      for (const x of [Math.round(w * 0.06), Math.round(w * 0.94) - 4]) { R(x, y + 4, 4, 5, '#6a4226'); R(x, y + 4, 1, 5, '#8d5a34'); }
+    const plank = (y, d) => { R(0, y + d, w, 3, 'rgba(0,0,0,.4)'); R(0, y, w, d, '#b57f4a'); R(0, y, w, 1, '#ecc088'); R(0, y + d - 1, w, 1, '#6f4726'); for (let x = 7; x < w; x += 23) R(x + hash(x, y) * 9, y + 2, 7, 1, '#96663a'); };
+    plank(14, 4);
+    for (let y = TOP + 33; y < h; y += ROW) {
+      plank(y, 4);
+      for (const x of [Math.round(w * 0.05), Math.round(w * 0.95) - 4]) { R(x, y + 4, 4, 6, '#4a4f52'); R(x, y + 4, 1, 6, '#8b9296'); R(x + 1, y + 5, 1, 1, '#d5dadc'); }
+      for (const x0 of [0, w - 9]) for (let k = 0; k < 9; k += 2) { const n = 3 + Math.floor(hash(x0 + k, y) * 8); for (let q = 0; q < n; q++) R(x0 + k + (q >> 1 & 1), y + 4 + q, 1, 1, q % 3 ? '#5c8236' : '#a4cc62'); } // sarmaşıq
     }
+    // tirin üstündə: küp, ip, kitablar, dəbilqə
+    const a = Math.round(w * 0.27), b = Math.round(w * 0.68);
+    B(a, 6, 7, 8, '#7a4f8a'); R(a + 1, 7, 1, 5, '#b98acb'); R(a + 1, 5, 5, 1, '#e0c090'); B(a + 9, 9, 8, 5, '#c9a566'); R(a + 9, 11, 8, 1, '#94733c'); R(a + 11, 10, 4, 1, '#ecd096');
+    for (const [k, c, d] of [[0, '#b4584a', 8], [3, '#3f7f86', 7], [6, '#d9a441', 9]]) { R(b + k, 14 - d, 3, d, c); R(b + k, 15 - d, 1, d - 1, 'rgba(255,255,255,.3)'); }
+    B(b + 12, 9, 11, 5, '#e8ac34'); R(b + 13, 8, 9, 1, '#ffe08a'); R(b + 11, 13, 13, 1, '#a8741c'); B(b + 16, 8, 3, 3, '#fff6d0');
+    const v = g.createRadialGradient(w / 2, h * 0.4, h * 0.3, w / 2, h * 0.4, Math.max(w, h) * 0.8); v.addColorStop(0, 'rgba(8,14,6,0)'); v.addColorStop(1, 'rgba(8,14,6,.6)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
   });
+  function lantern(x, y, t, c = '255,206,110') {
+    const q = Math.sin(t * 1.3 + x) * 1.2, X = Math.round(x + q);
+    for (let i = 0; i < y; i++) R(x + q * i / y, i, 1, 1, '#1a130c');
+    B(X - 3, y, 7, 2, '#3a3f42'); R(X - 2, y + 2, 5, 5, '#ffcf6a'); R(X - 1, y + 3, 3, 3, '#fff6c8'); R(X - 3, y + 2, 1, 5, '#3a3f42'); R(X + 3, y + 2, 1, 5, '#3a3f42'); B(X - 3, y + 7, 7, 2, '#3a3f42');
+    glow(X, y + 5, 30 + Math.sin(t * 7 + x), 0.13, `rgb(${c})`);
+  }
+  function cat(x, y, t) { // tirin üstündə yatır, quyruğu sallanır
+    const s = Math.sin(t * 1.7), up = s > 0.3 ? 1 : 0;
+    for (let i = 0; i < 8; i++) R(x + 15 + Math.sin(t * 1.4 + i * 0.35) * i * 0.25, y + i, 2, 1, i > 5 ? '#fff0dc' : '#d8803a');
+    B(x + 3, y - 6 - up, 14, 6 + up, '#d8803a'); R(x + 5, y - 6 - up, 10, 1, '#f2a85e'); for (const q of [7, 10, 13]) R(x + q, y - 6 - up, 1, 3, '#a85a22'); R(x + 5, y - 1, 9, 1, '#fff0dc');
+    B(x - 2, y - 6, 8, 6, '#e08c44'); R(x - 2, y - 7, 2, 2, '#e08c44'); R(x + 4, y - 7, 2, 2, t % 5 < 0.16 ? '#fff0dc' : '#e08c44'); R(x - 1, y - 4, 2, 1, '#5a2c10'); R(x + 3, y - 4, 2, 1, '#5a2c10'); R(x + 1, y - 3, 2, 1, '#f08a90'); R(x, y - 2, 4, 1, '#fff0dc');
+    const a = t * 0.45 % 1; g.globalAlpha = Math.max(0, 1 - a); const zx = x - 5 - a * 5, zy = y - 9 - a * 5; R(zx, zy, 3, 1, '#f4e3c1'); R(zx + 1, zy + 1, 1, 1, '#f4e3c1'); R(zx, zy + 2, 3, 1, '#f4e3c1'); g.globalAlpha = 1;
+  }
   const crate = (id, h) => still(`crate${id}:${h}`, 42, 34, () => {
     if (ITEMS[id].potion) for (let k = 0, n = Math.min(h, 3); k < n; k++) g.drawImage(DQ.Art.potion(ITEMS[id].potion), 14 + (k - (n - 1) / 2) * 12 - 1, k % 2 ? 1 : 3, 17, 21);
     else if (ITEMS[id].ingot) for (let k = 0; k < h; k++) { const f = k < 3 ? 0 : k < 5 ? 1 : 2; ingot(id, 5 + f * 5 + (k - [0, 3, 5][f]) * 11, 15 - f * 6); }
@@ -68,12 +93,14 @@
 
   function store(w, h, o) {
     g.drawImage(wall(w, h), 0, 0);
+    cat(Math.round(w * 0.5) - 6, 14, o.t);
     for (const b of o.boxes) {
-      const x = b.x - 21, y = b.row * ROW;
+      const x = b.x - 21, y = TOP + b.row * ROW;
       R(x + 3, y + 32, 38, 1, 'rgba(0,0,0,.4)');
       g.drawImage(crate(b.id, heap(b.id, b.n)), x, y);
       if (b.on) { R(x - 1, y + 18, 44, 1, '#ffd25a'); R(x - 1, y + 33, 44, 1, '#ffd25a'); R(x - 1, y + 18, 1, 16, '#ffd25a'); R(x + 42, y + 18, 1, 16, '#ffd25a'); }
     }
+    lantern(Math.round(w * 0.13), 4, o.t); lantern(Math.round(w * 0.87), 4, o.t + 2);
   }
 
   // --- emalatxana: taxta divar, asılmış alətlər, lampa, dəzgah və qazıcının dayağı ---
@@ -145,10 +172,17 @@
     BOX(p.out, fy - 22, 5, 13, ['#8d8690', '#4d4852', '#2f2a36']); R(p.out + 5, fy - 13, 9, 3, '#8d8690'); R(p.out + 5, fy - 13, 9, 1, '#d2ccd2'); // külçə çıxışı
   });
   const cellar = (w, h) => still(`cellar${w}x${h}`, w, h, () => {
-    R(0, 0, w, h, '#1f1614');
-    for (let i = 0; i < 46; i++) { const x = hash(i, 1) * w, y = hash(i, 2) * (h - 16); R(x, y, 5, 1, '#2a1e1a'); }
-    for (let i = 0; i < w; i += 2) for (let j = 0; j < 7; j += 2) R(i, h - 7 + j, 2, 2, rgb([92, 70, 60], 0.62 + Math.floor(hash(i, j) * 4) * 0.1));
-    R(0, h - 7, w, 1, '#7d6050');
+    for (let j = 0, y = 0; y < h; j++, y += 22) for (let x = -(j % 2) * 15, i = 0; x < w; x += 30, i++) { // pərçimli dəmir lövhələr
+      const k = 0.86 + hash(i, j) * 0.24;
+      R(x, y, 30, 22, rgb([50, 42, 42], k)); R(x, y, 30, 1, rgb([84, 70, 66], k)); R(x, y, 1, 22, rgb([70, 58, 56], k)); R(x + 29, y, 1, 22, '#1a1212'); R(x, y + 21, 30, 1, '#1a1212');
+      for (const [a, b] of [[3, 3], [26, 3], [3, 18], [26, 18]]) { R(x + a, y + b, 2, 2, '#6e5c58'); R(x + a, y + b, 1, 1, '#a08a80'); }
+      if (hash(i, j + 5) > 0.6) for (let q = 0; q < 7; q++) R(x + 6 + hash(i, q) * 16, y + 4 + q * 2, 3, 1, 'rgba(150,70,34,.35)'); // pas
+    }
+    R(0, 6, w, 5, '#8a4a2a'); R(0, 6, w, 1, '#d98a54'); R(0, 10, w, 1, '#54281a'); for (let x = 14; x < w; x += 46) { B(x, 5, 5, 7, '#b0643a'); R(x + 1, 5, 1, 6, '#eaa06a'); } // mis boru
+    const X = w - 20; for (let y = 11; y < 34; y += 3) { R(X, y, 1, 2, '#8d8690'); R(X + 1, y + 1, 1, 2, '#5c5560'); } R(X - 2, 34, 5, 1, '#d2ccd2'); R(X + 2, 35, 1, 4, '#8d8690'); R(X - 2, 38, 4, 1, '#8d8690'); // zəncir və qarmaq
+    B(X - 30, 15, 12, 12, '#8d8690'); B(X - 29, 16, 10, 10, '#f4ead5'); R(X - 25, 18, 1, 4, '#c4342a'); R(X - 24, 21, 2, 1, '#c4342a'); for (const [a, b] of [[-27, 21], [-21, 21], [-26, 18], [-22, 18]]) R(X + a, b, 1, 1, '#3a2a24'); // təzyiqölçən
+    for (let i = 0; i < w; i += 2) for (let j = 0; j < 7; j += 2) R(i, h - 7 + j, 2, 2, rgb([96, 74, 66], 0.62 + Math.floor(hash(i, j) * 4) * 0.1));
+    R(0, h - 7, w, 1, '#8a6a58');
   });
   const glow = (x, y, r, k, c) => {
     g.fillStyle = c;
@@ -244,6 +278,83 @@
     g.drawImage(s, x - z / 2, d.y - z / 2, z, z);
   }
 
+  // --- qəsəbə: günbatan küçəsi ---
+  const lane = x => Math.sin(x * 0.045 + 0.6) * 2.4;
+  const valley = (w, h) => still(`valley${w}x${h}`, w, h, () => {
+    const road = h - 14, C = ['#5b3868', '#83466c', '#b45a68', '#dd7a5c', '#f6a35e', '#ffcb7e', '#ffe6a8'], z = (road - 12) / C.length;
+    C.forEach((c, i) => { const y = Math.round(i * z); R(0, y, w, z + 1, c); if (i) for (let x = 0; x < w; x += 4) { R(x, y - 1, 2, 1, c); R(x + 2, y - 3, 1, 1, c); } });
+    const sx = w * 0.66, sy = road - 24; for (const [r, c] of [[19, 'rgba(255,240,190,.28)'], [15, 'rgba(255,240,190,.4)'], [11, '#fff4cc']]) for (let j = -r; j <= r; j++) { const q = Math.round(Math.sqrt(r * r - j * j)); R(sx - q, sy + j, q * 2, 1, c); }
+    for (const [x, y, n] of [[0.08, 10, 30], [0.36, 17, 22], [0.82, 9, 26]]) { R(w * x, y, n, 2, 'rgba(255,214,190,.55)'); R(w * x + 5, y - 2, n - 12, 2, 'rgba(255,230,205,.6)'); R(w * x + 3, y + 2, n - 8, 1, 'rgba(120,60,90,.35)'); }
+    for (let x = 0; x < w; x++) { const a = 27 + Math.sin(x * 0.055) * 7 + Math.abs(x * 0.35 % 14 - 7), b = 17 + Math.sin(x * 0.04 + 2) * 6; R(x, road - a, 1, a, '#a5586c'); R(x, road - a, 1, 1, '#e09a86'); R(x, road - b, 1, b, '#75485e'); R(x, road - b, 1, 1, '#a86a70'); }
+    for (let i = 0; i < w / 9; i++) { const x = i * 9 + hash(i, 1) * 6, y = road - 11 - hash(i, 2) * 7; for (let k = 0; k < 4; k++) R(x - k, y + k * 2, k * 2 + 1, 2, '#553550'); }
+    for (let x = 0; x < w; x++) { const y = road - 8 + lane(x); R(x, y, 1, 20, '#6d8038'); R(x, y, 1, 1, '#c8c25a'); R(x, y + 1, 1, 1, '#97a044'); if (hash(x, 5) > 0.8) R(x, y - 1, 1, 1, '#c8c25a'); if (hash(x, 9) > 0.93) R(x, y + 2, 2, 1, ['#ff9a8a', '#ffe08a', '#f4d0ff'][x % 3]); }
+    R(0, road, w, 14, '#6a4a42'); // daş döşəmə
+    for (let j = 0, y = road; y < h; j++, y += 4) for (let i = -1; i * 7 < w; i++) { const x = i * 7 + (j % 2) * 3, c = [[190, 142, 112], [168, 122, 100], [206, 160, 124]][Math.floor(hash(i, j) * 3)]; B(x, y + 1, 6, 3, rgb(c, 1 - j * 0.09)); R(x + 1, y + 1, 4, 1, rgb(c, 1.16 - j * 0.09)); }
+    R(0, road, w, 1, '#4c3430');
+  });
+  // o: { n: tikilən ev, t }
+  function town(w, h, o) {
+    const A = DQ.Art, road = h - 14, at = i => (i + 0.5) * w / 5, foot = x => road - 1 + lane(x) * 0.5;
+    g.drawImage(valley(w, h), 0, 0);
+    for (let i = 0; i < 4; i++) { const x = (o.t * 5 + i * 43) % (w + 30) - 15, y = 14 + i * 3 + Math.sin(o.t + i) * 2, f = Math.sin(o.t * 7 + i * 2) > 0 ? 1 : 0; R(x, y, 1, 1, '#4a2a44'); R(x - 2, y - f, 2, 1, '#4a2a44'); R(x + 1, y - f, 2, 1, '#4a2a44'); } // quşlar
+    for (let i = 0; i <= 5; i++) pix(A.pine(['#9aa84a', '#5f7a3a', '#3f5634'], i % 2), i * w / 5 - 6.5, foot(i * w / 5) - 19);
+    for (let i = 0; i < 5; i++) {
+      const x = at(i), y = foot(x), X = x - 16, Y = y - 43;
+      if (i > o.n) { pix(A.plot(), x - 6, y - 8); continue; }
+      R(x - 14, y - 1, 28, 2, 'rgba(40,24,30,.35)');
+      if (i === o.n) { // növbəti ev: solğun şəkil, taxta iskele
+        g.globalAlpha = 0.32 + 0.08 * Math.sin(o.t * 3); pix(A.house(i), X, Y); g.globalAlpha = 1;
+        for (const q of [x - 14, x, x + 13]) { R(q, y - 27, 1, 27, '#c98d58'); R(q + 1, y - 27, 1, 27, '#7d4f30'); }
+        for (const q of [9, 18, 27]) { R(x - 16, y - q, 33, 1, '#e8b880'); R(x - 16, y - q + 1, 33, 1, '#8d5a34'); }
+        for (let k = 0; k < 3; k++) R(x - 11 + k * 3, y - 11 - k % 2, 5, 2, '#b4584a');
+        continue;
+      }
+      pix(A.house(i), X, Y);
+      if (i === 3) pix(A.clock(Math.floor(o.t * 0.8) % 48), X + 11.75, Y + 14.75);
+      for (const [a, b, c, d] of A.LIT[i]) { g.globalAlpha = 0.72 + 0.12 * Math.sin(o.t * 2 + a); g.fillStyle = '#ffd879'; g.fillRect(X + a / 2, Y + b / 2, c / 2, d / 2); g.globalAlpha = 1; }
+      glow(x, y - 9, 13, 0.07, '#ffc060');
+      const s = A.SMOKE[i]; if (s) smoke(X + s[0] / 2, Y + s[1] / 2, 3, o.t * 0.7 + i);
+    }
+    for (let i = 1; i < 5; i++) { const x = i * w / 5, y = road + 2; R(x, y - 17, 1, 17, '#3a2830'); R(x - 1, y - 1, 3, 1, '#3a2830'); B(x - 2, y - 22, 5, 5, '#3a2830'); R(x - 1, y - 21, 3, 3, '#ffe49a'); glow(x + 0.5, y - 19, 11, 0.12, '#ffcf70'); } // fənərlər
+    for (let i = 0; i < o.n; i++) { // sakinlər gəzir
+      const v = 0.028 + i * 0.006, q = (o.t * v + i * 0.31) % 1, back = q > 0.5, x = 6 + (w - 12) * (back ? 2 - q * 2 : q * 2), im = A.folk(i, Math.floor(o.t * 5 + i) & 1);
+      g.save(); g.translate(Math.round(x * 2) / 2, road + 1 + i % 3 * 2); if (back) g.scale(-1, 1); g.drawImage(im, -im.width / 4, -5.5, im.width / 2, im.height / 2); g.restore();
+    }
+  }
+
+  // --- ekspedisiya: kristal mağara ---
+  const cave = (w, h) => still(`cave${w}x${h}`, w, h, () => {
+    const cx = w >> 1;
+    R(0, 0, w, h, '#160d28');
+    for (const [k, c] of [[1, '#1f1338'], [0.8, '#2b1a4c'], [0.6, '#3b2466'], [0.42, '#533187'], [0.25, '#7a48b4']]) for (let j = 0; j < h; j += 2) { const q = w * 0.62 * k * Math.sqrt(Math.max(0, 1 - ((h - j) / (h * 1.05 * k)) ** 2)); R(cx - q + hash(j, k * 9) * 3, j, q * 2, 2, c); }
+    for (const [x, a, c] of [[0.3, 26, '#2a1a48'], [0.7, 30, '#2a1a48'], [0.4, 15, '#35215a'], [0.6, 18, '#35215a']]) for (let j = 0; j < a; j++) R(w * x - (a - j) * 0.16, h - a + j, (a - j) * 0.1 + j * 0.42 + 1, 1, c); // uzaq dirəklər
+    const stone = (x, y, k) => { const q = hash(x >> 1, y >> 1); return rgb(q > 0.86 ? [118, 94, 160] : q > 0.5 ? [84, 64, 122] : [70, 52, 104], k); };
+    for (let y = 0; y < h; y += 2) for (const s of [0, 1]) { // yan qayalar
+      const n = w * 0.17 + Math.sin(y * 0.13 + s * 2) * 4 + hash(y, s) * 4 + Math.max(0, y - h * 0.72) * 1.1 + Math.max(0, 14 - y) * 0.9;
+      for (let i = 0; i < n; i += 2) { const x = s ? w - 2 - i : i; R(x, y, 2, 2, stone(x, y, i > n - 3 ? 1.5 : 1 - i / n * -0.15 - 0.25)); }
+    }
+    for (let i = 0; i < w / 13; i++) { const x = i * 13 + hash(i, 2) * 6, n = 5 + hash(i, 3) * 11; for (let j = 0; j < n; j++) R(x + j * 0.22, 0 + j, Math.max(1, 6 - j * 0.45), 1, j < 2 ? '#8a6ac0' : '#5a4386'); } // sallaqlar
+    const A = DQ.Art; for (const [x, y, c] of [[0.02, 25, '#ff7ac8'], [0.08, 17, '#b07aff'], [0.13, 11, '#6fe0ff'], [0.88, 24, '#6fe0ff'], [0.82, 14, '#b07aff'], [0.94, 14, '#ff7ac8']]) pix(A.crystal(c), w * x, h - y - 3);
+    for (const x of [cx - 27, cx + 24]) { R(x, 9, 3, h * 0.45, '#8d5a34'); R(x, 9, 1, h * 0.45, '#d9a26c'); R(x + 2, 9, 1, h * 0.45, '#4a2c1a'); } // şaxtanın çərçivəsi
+    BOX(cx - 31, 6, 62, 4, ['#ecc088', '#b57f4a', '#6f4726']); for (const s of [-1, 1]) for (let k = 0; k < 8; k++) R(cx + s * (24 - k) - (s > 0 ? 0 : 1), 10 + 8 - k, 2, 1, '#a06a3c');
+    B(cx - 5, 9, 11, 8, '#4a4450'); B(cx - 4, 10, 9, 6, '#8d8690'); R(cx - 1, 11, 3, 4, '#d2ccd2');
+  });
+  // o: { t, on, depth, drill: { tier, skin, up } }
+  function trek(w, h, o) {
+    const cx = w >> 1, t = o.t;
+    g.drawImage(cave(w, h), 0, 0);
+    glow(cx, h - 2, 38 + Math.sin(t * 1.4) * 3, 0.12, '#b070ff');
+    for (const [x, y, c, k] of [[0.08, 16, '#ff7ac8', 0], [0.91, 18, '#6fe0ff', 2]]) glow(w * x + 4, h - y, 17 + Math.sin(t * 1.8 + k) * 2, 0.12, c);
+    for (const [x, y, k] of [[-17, 9, 0], [14, 15, 1.7], [2, 5, 3.1]]) if (Math.sin(t * 0.8 + k * 2) > -0.2 && (t + k) % 2.6 > 0.14) for (const s of [0, 5]) { R(cx + x + s, h - y, 2, 2, '#ffe27a'); R(cx + x + s + (Math.sin(t * 0.6 + k) > 0 ? 1 : 0), h - y, 1, 2, '#ff7a3a'); } // qaranlıqda gözlər
+    for (let i = 0; i < 12; i++) { const a = (t * (0.06 + hash(i, 1) * 0.07) + hash(i, 2)) % 1; g.globalAlpha = Math.sin(a * Math.PI) * 0.9; R(cx + (hash(i, 3) - 0.5) * w * 0.55 + Math.sin(t + i) * 3, h - a * h * 0.85, 1, 1, i % 3 ? '#d6b4ff' : '#8af0ff'); g.globalAlpha = 1; }
+    const y = o.on ? Math.min(h - 26, 34 + o.depth * 5) + Math.sin(t * 1.6) * 1.5 : 35 + Math.sin(t * 1.2), x = cx + Math.sin(t * 0.9) * 1.6, d = o.drill;
+    const beam = g.createLinearGradient(0, y, 0, h); beam.addColorStop(0, 'rgba(255,236,170,.5)'); beam.addColorStop(1, 'rgba(255,220,140,0)'); g.fillStyle = beam; g.beginPath(); g.moveTo(x - 4, y + 4); g.lineTo(x + 5, y + 4); g.lineTo(x + 21, h); g.lineTo(x - 20, h); g.fill();
+    for (let q = 16; q < y - 11; q += 3) { const X = cx + (x - cx) * (q - 16) / Math.max(1, y - 27); R(X, q, 1, 2, '#d2ccd2'); R(X + 1, q + 1, 1, 2, '#6d6676'); }
+    const s = DQ.Drill.sprite({ tier: d.tier, skin: d.skin, R: 1, face: Math.PI / 2, spin: t * (o.on ? 5 : 1), open: 1, heat: 0, grow: 1, thrust: false, dead: false, time: t, up: d.up }, 24), z = s.width * 0.5;
+    g.drawImage(s, Math.round((x - z / 2) * 2) / 2, Math.round((y - z / 2) * 2) / 2, z, z);
+    lantern(cx - 20, 14, t); lantern(cx + 20, 14, t + 1);
+  }
+
   // Kətanı hazırlayır (2 dəqiq piksel = 1 iri piksel) və səhnəni çəkir
   function paint(c, fn) {
     const w = Math.ceil(c.parentNode.clientWidth / 2), h = Math.ceil(c.parentNode.clientHeight / 2);
@@ -254,5 +365,5 @@
     fn(w, h);
   }
 
-  DQ.Scenes = { paint, store, bench, forge, bit, map, ROW };
+  DQ.Scenes = { paint, store, bench, forge, bit, map, town, trek, ROW, TOP };
 })(globalThis.DQ = globalThis.DQ || {});

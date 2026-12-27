@@ -84,7 +84,8 @@ em, i { font-style: normal; }
 #noiserow[data-k="mid"] #noisebar { background: #f7b63c; }
 #noiserow[data-k="loud"] #noisebar, #noiserow[data-k="wake"] #noisebar { background: #ff5a3a; }
 #noiserow[data-k="loud"] em, #noiserow[data-k="wake"] em { color: #ff9a78; }
-#noiserow[data-k="wake"] .px { animation: pulse .3s infinite alternate; }
+#noiserow[data-k="wake"] { grid-template-columns: 26px 1fr max-content; margin-left: -4px; }
+#noiserow[data-k="wake"] .px { width: 26px; height: 22px; }
 
 /* ekspedisiya: yükün hesabı və dərinlik xətti; solda lava termometri */
 #haul { position: fixed; top: calc(78px + var(--top)); right: 12px; padding: 8px 12px; background: rgba(14, 27, 35, .9); clip-path: var(--cut-s); color: #ffe29a; pointer-events: none; }
@@ -204,7 +205,7 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
 .foot { position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; background: var(--panel); }
 
 /* anbar */
-.shelves { display: grid; grid-template-columns: repeat(var(--c), 1fr); grid-auto-rows: 96px; }
+.shelves { display: grid; grid-template-columns: repeat(var(--c), 1fr); grid-auto-rows: 96px; padding-top: 44px; }
 .crate { position: relative; }
 .crate:active { transform: translateY(2px); }
 .crate .tag { left: 50%; bottom: 3px; transform: translateX(-50%); }
@@ -268,11 +269,29 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
 /* emalatxana: ortada qazıcı, yanlarda hissələr */
 .rig { display: grid; grid-template-columns: 66px 1fr 66px; gap: 0; height: 272px; }
 .side { display: grid; grid-template-rows: repeat(4, 1fr); gap: 6px; }
-/* qəsəbənin evləri: tikilən rəngli, növbəti yarımçıq, qalanları kölgə */
-.homes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 8px 0; padding: 8px 6px 0; background: linear-gradient(180deg, #6fa3cf, #b7d3dc 82%, #5f8f4a 82%); clip-path: var(--cut-s); }
-.homes .px { width: 100%; height: auto; max-width: 96px; margin: 0 auto; }
-.homes .next .px { filter: brightness(.25); opacity: .6; }
-.homes .off .px { filter: brightness(0); opacity: .22; }
+/* qəsəbə və ekspedisiya */
+.hamlet { height: 184px; }
+.trek { height: 196px; }
+.trek .tag { left: 6px; top: 6px; line-height: 22px; }
+.marks { position: absolute; right: 6px; top: 8px; bottom: 8px; display: grid; gap: 4px; }
+.marks b { display: grid; place-items: center; width: 38px; background: rgba(20, 11, 36, .9); color: #9d86c6; font-size: 14px; font-variant-numeric: tabular-nums; clip-path: var(--cut-s); }
+.marks .on { background: linear-gradient(180deg, #ffe39a, #e8a93a); color: #2a1a10; }
+.perks { display: flex; gap: 6px; margin: 10px 0 4px; }
+.perks div { flex: 1 1 0; max-width: 72px; min-width: 0; height: 46px; display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--panel-2); clip-path: var(--cut-s); }
+.perks .px { width: 24px; height: 24px; }
+.perks .px:first-child:not(:only-child) { width: 24px; height: 30px; }
+.perks .on { background: var(--line); }
+.perks div:not(.on) .px { filter: brightness(.2) opacity(.55); }
+.perks div.next { box-shadow: inset 0 0 0 2px var(--amber); }
+.perks div.next .px:last-child { filter: none; }
+.needs { min-height: 40px; }
+.needs .asks { margin: 0; }
+/* hər panelin öz rəngi: anbar mamır, soba kömür, kvota köhnə xəritə, ekspedisiya kristal, qəsəbə günbatan */
+#base[data-tab="store"] #sheet { --panel: #1f2a1a; --panel-2: #33442a; --line: #54703a; --dim: #bccb9e; background: linear-gradient(160deg, #2d3d24, #171f13); }
+#base[data-tab="furnace"] #sheet { --panel: #1e1716; --panel-2: #3a2822; --line: #8a4426; --dim: #d0ab98; background: linear-gradient(160deg, #33231e, #120d0d); }
+#base[data-tab="quota"] #sheet { --panel: #2c2513; --panel-2: #4a3f20; --line: #7d6a30; --dim: #d8c893; background: linear-gradient(160deg, #3f361a, #1f190c); }
+#base[data-tab="expedition"] #sheet { --panel: #231838; --panel-2: #3a2859; --line: #63479a; --dim: #c9b6ea; background: linear-gradient(160deg, #35234f, #160e26); }
+#base[data-tab="town"] #sheet { --panel: #3d2229; --panel-2: #5b343c; --line: #96565a; --dim: #e8c0b2; background: linear-gradient(160deg, #573038, #2b161d); }
 /* emalatxana isti taxta rəngindədir */
 #base[data-tab="shop"] #sheet { --panel: #2c1d15; --panel-2: #432c1f; --line: #6b4630; --dim: #cdb49a; background: linear-gradient(160deg, #38251a, #241710); }
 .bench { position: relative; margin: 0; background: #4d3122; }
@@ -330,6 +349,8 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
 .tab u::before { content: ""; position: absolute; inset: 0; background: var(--amber); transform-origin: left; transform: scaleX(var(--p)); }
 .dive { flex: 0 0 58px; max-width: none; height: 58px; background: linear-gradient(180deg, #ffd98a, #e09a3a); }
 .dive .px { width: 50px; height: 50px; }
+.dive.here { animation: here .4s 3; }
+@keyframes here { 50% { transform: translateY(-7px) scale(1.1); filter: brightness(1.35); } }
 .dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; background: var(--moss); }
 #dock.learn .tab[data-id="store"] { box-shadow: inset 0 0 0 2px var(--amber); background: #8a5a36; animation: learn .6s infinite alternate; }
 @keyframes learn { to { filter: brightness(1.5); } }
@@ -402,9 +423,8 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
   body:has(#base.open) #hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #money.pop, #vignette.low, #vignette.burn, #vignette.urgent, #want.urgent, #want.nudge, #dock.learn .tab { animation: none; }
+  #money.pop, #vignette.low, #vignette.burn, #vignette.urgent, #want.urgent, #want.nudge, #dock.learn .tab, .dive.here { animation: none; }
   #vignette.low, #vignette.burn, #vignette.urgent { opacity: .6; }
-  #noiserow[data-k="wake"] .px { animation: none; }
   #choice .gem, #heat { transition: none; }
 }
 

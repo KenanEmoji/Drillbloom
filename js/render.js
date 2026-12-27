@@ -159,6 +159,7 @@
       this.drawRockets(dt);
       this.drawFx(dt, game);
       this.guide(game, ui);
+      this.drawBossOver(game);
       if (ui.stick) this.stick(ui.stick);
       if (this.veil > 0) { ctx.fillStyle = `rgba(8,5,4,${Math.min(1, this.veil).toFixed(3)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); this.veil -= dt * 1.7; } // evə qayıdış qaranlıqdan açılır
     }
@@ -576,7 +577,7 @@
 
     event(e, game) {
       const L = game.world.layer;
-      this.fieldEvent(e, game);
+      this.fieldEvent(e, game); this.bossEvent(e, game);
       if (e.type === 'debris') {
         const c = e.c === M.STONE ? L.stone : e.c === M.HARD ? L.rock : e.c === M.OBSIDIAN ? [90, 60, 58] : e.c === M.GRASS ? [104, 150, 62] : e.c === M.SAND ? [220, 190, 120] : L.dirt;
         this.burst(e.a, e.b, 1, css(c), 26, 1, 0.5, 70);

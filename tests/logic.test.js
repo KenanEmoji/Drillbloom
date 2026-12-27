@@ -6,6 +6,7 @@ require('../js/config.js');
 require('../js/world.js');
 require('../js/game.js');
 require('../js/field.js');
+require('../js/boss.js');
 require('../js/lang.js');
 require('../js/i18n.js');
 require('../js/icons.js');
@@ -15,6 +16,7 @@ const DQ = globalThis.DQ, { M, W, SURF } = DQ;
 const count = (w, m) => w.c.reduce((n, v) => n + (v === m), 0);
 const STILL = { x: 0, y: 0 }, DOWN = { x: 0, y: 1 }, UP = { x: 0, y: -1 };
 const run = (g, sec, input = STILL) => { for (let i = 0; i < Math.round(sec * 60); i++) g.update(input); };
+const board = g => { g.dive(); for (let i = 0; i < 600 && g.docked; i++) g.update(STILL); }; // orta düymə: qazıcıya minir
 const choose = g => { for (const id of g.s.expedition.pending.slice(0, 2)) g.chooseExpeditionPower(id); };
 function newGame(layer, over) {
   Math.random = DQ.rng(7);
@@ -78,6 +80,7 @@ test('su ilə lava obsidian yaradır', () => {
 
 test('yaddaş: dünya itkisiz yazılıb oxunur', () => {
   const g = newGame(3);
+  board(g);
   for (let i = 0; i < 300; i++) g.update({ x: 0.2, y: 1 });
   const p = JSON.parse(JSON.stringify(g.world.pack()));
   assert.deepEqual(DQ.World.unpack(p).c, g.world.c);
@@ -145,7 +148,7 @@ test('qazıcı səthə çıxmır: insan lyukdan çıxır, gəzir və qayıdıb e
   assert.equal(g.docked, true);
   assert.equal(g.man.phase, 'walk');
   assert.ok(g.s.py > SURF, 'qazıcı yerin altında dayanır');
-  run(g, 1.5, DOWN);
+  board(g);
   assert.equal(g.docked, false);
   assert.equal(g.man, null);
   run(g, 3, DOWN);
@@ -174,7 +177,7 @@ test('insan binanın önündə panelini açır, toxunulan yerə özü gedir', ()
   }
   g.walkTo(g.s.px);
   run(g, 5);
-  assert.equal(g.docked, false, 'qazıcıya toxunanda içinə girir');
+  assert.equal(g.docked, true, 'qazıcının yanına getmək hələ minmək deyil');
 });
 
 test('köhnə yaddaşda səthin üstündə qalan qazıcı lyukun altına qoyulur, beton binaların altına yox', () => {
@@ -185,7 +188,7 @@ test('köhnə yaddaşda səthin üstündə qalan qazıcı lyukun altına qoyulur
     assert.ok(g.docked);
     const R = g.st.radius;
     for (const [a, b] of DQ.PADS) assert.ok(g.s.px < a - R || g.s.px > b + R, 'beton: ' + x + ' → ' + g.s.px);
-    run(g, 8, DOWN);
+    board(g); run(g, 7, DOWN);
     assert.ok(g.s.py > g.dockY + 6, 'enə bilmir: ' + x);
   }
 });
@@ -193,7 +196,7 @@ test('köhnə yaddaşda səthin üstündə qalan qazıcı lyukun altına qoyulur
 test('bomba yerə düşür, 5 saniyə sonra partlayır, gücləndirəndə dairəsi böyüyür', () => {
   const hole = lv => {
     const g = newGame(0);
-    run(g, 1.2, DOWN);
+    board(g);
     const x = 100, y = SURF + 60;
     carve(g.world, 60, y - 25, 140, y, M.AIR); carve(g.world, 60, y + 1, 140, y + 40, M.STONE);
     g.s.up.blast = lv; g.recalc();
@@ -270,7 +273,12 @@ test('qum yolu bağlayır, altı boşalanda tökülür', () => {
   assert.equal(g.blocked(100, y - 2, 0, 1), true);
 });
 
-test('qazma səsi soxulcanı oyadır, səssizlik sakitləşdirir', () => {
+test('qazma səsi hər qatın öz bossunu oyadır, səssizlik sakitləşdirir', () => {
+  const kinds = [0, 1, 2, 3, 4].map(DQ.bossOf);
+  assert.equal(new Set(kinds).size, 5, 'beş qat, beş fərqli boss');
+  for (let l = 5; l < 14; l++) assert.ok(DQ.BOSSES[DQ.bossOf(l)], 'uçurumun da bossu var');
+  for (const lang of Object.keys(DQ.STRINGS)) for (const k of Object.keys(DQ.BOSSES)) assert.ok(DQ.STRINGS[lang]['boss_' + k], lang + ' ' + k);
+
   const g = newGame(1);
   g.docked = false; g.man = null; g.s.py = SURF + 60;
   g.s.noise = 50; g.dig = 0;
@@ -280,38 +288,118 @@ test('qazma səsi soxulcanı oyadır, səssizlik sakitləşdirir', () => {
   let sec = 0;
   while (!g.s.monster && sec < 600) { g.dig = 1; g.digHard = 4; g.updateMonster(0.1); sec += 0.1; }
   assert.ok(sec > 30 && sec < 120, 'oyanma vaxtı: ' + sec);
-  assert.ok(g.events.some(e => e.type === 'monsterwake'));
+  assert.ok(g.events.some(e => e.type === 'monsterwake' && e.a === 'worm'));
 
-  const first = newGame(0); // birinci qatda, ekspedisiyasız soxulcan yoxdur
+  const first = newGame(0, { lv: DQ.BOSS.gate - 1 }); // yeni başlayanı köstəbək narahat etmir
   first.docked = false; first.man = null; first.s.py = SURF + 60; first.dig = 1; first.digHard = 9;
-  first.updateMonster(300);
+  for (let i = 0; i < 600; i++) first.updateMonster(0.5);
   assert.equal(first.s.monster, null);
+  first.s.lv = DQ.BOSS.gate; first.dig = 1;
+  for (let i = 0; i < 600 && !first.s.monster; i++) first.updateMonster(0.5);
+  assert.equal(first.s.monster.kind, 'mole');
 });
 
-test('soxulcandan qaçmaq olur; dişləyəndə gövdə azalır, lava onu öldürür', () => {
-  const start = () => {
-    const g = newGame(1);
-    g.docked = false; g.man = null; g.s.py = SURF + 120; g.s.noise = DQ.WORM.limit; g.dig = 1;
-    g.updateMonster(DQ.DT);
-    assert.ok(g.s.monster);
-    return g;
+// Boss verilən qatda oyanıb, qazıcı boş yerdədir
+function meet(layer, over) {
+  const g = newGame(layer, Object.assign({ lv: 12 }, over));
+  g.docked = false; g.man = null; g.s.py = SURF + 160; g.s.noise = DQ.BOSS.limit; g.dig = 1; g.s.fuel = 9999;
+  carve(g.world, 6, SURF + 100, W - 7, SURF + 230, M.AIR);
+  g.updateMonster(DQ.DT);
+  assert.equal(g.s.monster.kind, DQ.bossOf(layer));
+  return g;
+}
+const saw = (g, type) => g.events.some(e => e.type === type);
+
+test('bosslar: nişan alır, atılır, yorulur; bir dişləmə öldürmür, qaçmaq olur', () => {
+  for (let l = 0; l < 5; l++) {
+    const g = meet(l);
+    for (let i = 0; i < 60 * 25 && !saw(g, 'monsterhit'); i++) { g.dig = 1; g.updateMonster(DQ.DT); }
+    assert.ok(saw(g, 'bosswind') && saw(g, 'monsterhit'), DQ.bossOf(l));
+    assert.ok(g.s.hull < g.st.hull && g.s.hull > g.st.hull * 0.6, 'bir dişləmə öldürmür');
+    const hull = g.s.hull; g.hurtHull(0.5, g.s.px + 1, g.s.py, 0);
+    assert.equal(g.s.hull, hull, 'zərbədən dərhal sonra toxunulmazdır');
+  }
+  const g = meet(1), m = g.s.monster;
+  g.hurtHull = () => false;
+  for (let i = 0; i < 60 * 15 && m.mode !== 'tired'; i++) g.updateMonster(DQ.DT);
+  assert.ok(saw(g, 'bossdash') && m.mode === 'tired');
+  g.s.px = 30; g.s.py = SURF + 110; m.x = 180; m.y = SURF + 700; m.mode = 'come'; m.t = DQ.BOSS.chase + 1; // vaxt bitib
+  g.updateMonster(DQ.DT);
+  assert.equal(g.s.monster, null);
+  assert.ok(saw(g, 'monstergone') && g.s.quiet > 0);
+});
+
+test('bossa hasar: quyruğu qazmaq, dinamit və udulan dinamit; ikinci fazada qəzəblənir', () => {
+  const drill = (weak, mode) => {
+    const g = meet(2), m = g.s.monster; g.trail = [];
+    m.x = 100; m.y = SURF + 160; m.a = m.b = 0; m.mode = mode; m.left = 9; g.s.surge = 0;
+    const q = g.weakSpot(m); g.s.px = weak ? q.x : m.x; g.s.py = m.y; g.hurtHull = () => false;
+    for (let i = 0; i < 30; i++) { g.vx = 5; g.s.px = weak ? g.weakSpot(m).x : m.x; g.updateMonster(DQ.DT); }
+    return m.max - m.hp;
   };
-  const bite = start();
-  for (let i = 0; i < 60 * 20 && !bite.events.some(e => e.type === 'monsterhit'); i++) bite.updateMonster(DQ.DT);
-  assert.ok(bite.s.hull < bite.st.hull && bite.s.hull > 0, 'bir dişləmə öldürmür');
+  const tail = drill(true, 'tired'), body = drill(false, 'tired');
+  assert.ok(tail > 0 && body > 0 && tail > body * 3, 'quyruq ' + tail + ', bədən ' + body);
 
-  const flee = start();
-  flee.world.c.fill(M.AIR, SURF * W, (flee.world.H - DQ.FLOOR) * W); flee.s.fuel = 999;
-  let left = 60 * 40;
-  while (flee.s.monster && left--) { const m = flee.s.monster, d = Math.hypot(flee.s.px - m.x, flee.s.py - m.y); flee.update({ x: (flee.s.px - m.x) / d, y: -0.8 }); }
-  assert.equal(flee.s.monster, null);
+  const bomb = gulp => { const g = meet(1), m = g.s.monster; g.blastBoss({ x: m.x, y: m.y, size: 6, lv: 0, gulp }); assert.equal(m.mode, 'tired'); return (m.max - m.hp) / m.max; };
+  assert.ok(Math.abs(bomb(false) - 0.13) < 1e-9 && Math.abs(bomb(true) - 0.208) < 1e-9);
+  const far = meet(1); far.blastBoss({ x: far.s.monster.x + 60, y: far.s.monster.y - 60, size: 6, lv: 0 });
+  assert.equal(far.s.monster.hp, far.s.monster.max);
 
-  const lava = start(), m = lava.s.monster;
-  lava.world.c[Math.floor(m.y) * W + Math.floor(m.x)] = M.LAVA;
-  lava.updateMonster(DQ.DT);
-  assert.equal(lava.s.monster, null);
-  assert.ok(lava.events.some(e => e.type === 'monsterlava'));
-  assert.ok(lava.bits.length >= 12, 'filizlər tökülür');
+  const g = meet(2), m = g.s.monster;
+  g.hitBoss(m.max * 0.4, m.x, m.y, true);
+  assert.equal(m.mode, 'flee'); assert.equal(m.rage, 1); assert.ok(saw(g, 'bossroar') && g.shots.length >= 5);
+});
+
+test('lava bossu yandırır, amma maqma və nüvə canlısı lavadan qorxmur', () => {
+  for (const [l, burns] of [[1, true], [2, true], [3, false], [4, false]]) {
+    const g = meet(l), m = g.s.monster;
+    m.mode = 'tired'; m.left = 5;
+    g.world.c[Math.floor(m.y) * W + Math.floor(m.x)] = M.LAVA;
+    g.updateMonster(DQ.DT);
+    assert.equal(saw(g, 'monsterlava'), burns, m.kind);
+    assert.equal(m.hp < m.max, burns);
+  }
+});
+
+test('kor köstəbək yalnız səsi eşidir', () => {
+  const g = meet(0), m = g.s.monster;
+  for (let i = 0; i < 60; i++) { g.dig = 1; g.updateMonster(DQ.DT); }
+  const ear = Object.assign({}, m.ear);
+  g.dig = 0; g.vx = g.vy = 0; g.s.px += 40; // səssizcə yerini dəyişib
+  for (let i = 0; i < 60; i++) g.updateMonster(DQ.DT);
+  assert.deepEqual(m.ear, ear, 'köhnə yeri xatırlayır');
+  assert.ok(m.deaf > 0.9);
+  g.dig = 1; g.updateMonster(DQ.DT);
+  assert.equal(m.ear.x, g.s.px);
+});
+
+test('qələbə: pul, filiz, iksir; ilk dəfə daha çox, sonra bir müddət sakitlik', () => {
+  const g = meet(3), m = g.s.monster, money = g.s.money;
+  const win = () => { const m = g.s.monster, was = g.s.money; g.hitBoss(m.hp + 1, m.x, m.y, true); assert.equal(m.mode, 'die'); for (let i = 0; i < 150; i++) g.updateMonster(DQ.DT); return g.s.money - was; };
+  const first = win();
+  assert.ok(first > 0 && g.s.money > money);
+  assert.equal(g.s.monster, null); assert.equal(g.s.kills[m.kind], 1);
+  assert.ok(g.bits.length >= 12, 'filizlər tökülür');
+  assert.ok(saw(g, 'bossdown') && g.s.quiet > 100);
+  g.dig = 1; g.digHard = 5; g.updateMonster(DQ.DT);
+  assert.equal(g.s.noise, 0, 'sakitlikdə səs yığılmır');
+  g.s.quiet = 0; g.s.noise = DQ.BOSS.limit; g.updateMonster(DQ.DT);
+  const again = win();
+  assert.ok(again < first && again > first * 0.4);
+});
+
+test('köhnə yaddaşdakı soxulcan oyunu pozmur, yarımçıq döyüşdən sonra oyun sakit açılır', () => {
+  const old = newGame(1, { monster: { x: 90, y: SURF + 90, vx: 0, vy: 0, t: 3 }, noise: 100 }); // boss sistemindən əvvəlki quruluş
+  old.docked = false; old.man = null; old.s.py = SURF + 100;
+  run(old, 2);
+  assert.ok(!old.s.monster || DQ.BOSSES[old.s.monster.kind]);
+  assert.deepEqual(old.s.kills, {});
+
+  const g = meet(1); g.hitBoss(g.s.monster.max * 0.5, 0, 0, true);
+  const back = new DQ.Game(JSON.parse(JSON.stringify(g.s)));
+  assert.equal(back.s.monster, null); assert.ok(back.s.noise < DQ.BOSS.limit);
+  back.docked = false; back.man = null; run(back, 1);
+  assert.ok(Number.isFinite(back.s.px) && Number.isFinite(back.s.py));
 });
 
 test('müştərilər: 18 tip təkrarsız növbə ilə gəlir, adları hər dildə var', () => {
@@ -332,12 +420,16 @@ test('seçilənləri satmaq kilidə, iksirə və müştərinin payına toxunmur'
   assert.equal(s.money, sum);
 });
 
-test('qazıcıya bir toxunuş uzaqdan da tez qaytarır', () => {
+test('qazıcıya yalnız orta düymə qaytarır, uzaqdan da tez', () => {
   const g = newGame(0);
   run(g, 3);
   g.walkTo(40); run(g, 4);
   assert.ok(g.docked && Math.abs(g.man.x - 40) < 2);
-  g.walkTo(g.s.px);
+  g.walkTo(g.s.px); run(g, 4); // qazıcının üstündə durur
+  for (const input of [DOWN, { x: 0.3, y: 1 }, { x: -0.3, y: 1 }, UP, STILL]) run(g, 3, input);
+  assert.ok(g.docked && g.man.phase === 'walk', 'özbaşına qazıcıya mindi');
+  g.walkTo(40); run(g, 4);
+  g.dive();
   let n = 0;
   while (g.docked && n < 600) { g.update({ x: 0, y: 0 }); n++; }
   assert.ok(n < 60 * 2.4, 'qayıdış ' + (n / 60).toFixed(2) + ' san');
@@ -356,7 +448,7 @@ test('köhnə yaddaşdakı lent və buruq silinir, pulu qaytarılır', () => {
 
 test('lift insanı kəsilmədən qaldırır: qazıcı, baxış nöqtəsi və platforma sıçramır', () => {
   const g = newGame(0);
-  run(g, 1.5, DOWN); run(g, 3, DOWN);
+  board(g); run(g, 3, DOWN);
   let was = null;
   const step = input => {
     g.update(input);
@@ -368,6 +460,7 @@ test('lift insanı kəsilmədən qaldırır: qazıcı, baxış nöqtəsi və pla
   assert.equal(g.man.phase, 'walk');
   assert.equal(g.lift, 1);
   assert.ok(Math.abs(g.man.x - g.s.px) < 0.01, 'insan platformanın üstündədir');
+  g.dive();
   for (let i = 0; i < 60 * 5 && g.docked; i++) step(DOWN);
   assert.equal(g.docked, false);
 });
@@ -423,6 +516,7 @@ test('obsidianın içində də ilişmir, zəif qazma ilə son qatda da', () => {
 
 test('filiz toplanır, yük həddini aşmır, evdə boşalır və satılır', () => {
   const g = newGame(0);
+  board(g);
   carve(g.world, 80, SURF + 4, 120, SURF + 40, M.ORE);
   for (let i = 0; i < 60 * 12; i++) { g.update({ x: 0, y: 1 }); assert.ok(g.cargoCount <= g.st.cargo); }
   assert.equal(g.cargoCount, g.st.cargo);

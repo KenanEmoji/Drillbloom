@@ -1,4 +1,4 @@
-// Meydanın görüntüsü: insan və lyuk, bomba, şlanq, soxulcan, qəsəbə, prestij bürcü.
+// Meydanın görüntüsü: insan və lyuk, bomba, şlanq, qəsəbə, prestij bürcü.
 // Renderer-in davamıdır. Ölçü vahidi xanadır, şəkillərdə 1 piksel = yarım xana.
 (function (DQ) {
   'use strict';
@@ -181,17 +181,6 @@
     this.nozzle = [s.px + c * (R + 1), s.py + q * (R + 1), game.face];
   };
 
-  // --- soxulcan ---
-  P.drawMonster = function (game) {
-    const m = game.s.monster, T = game.trail;
-    if (!m || (m.layer !== undefined && m.layer !== game.s.layer)) return;
-    const shake = m.stun ? 0.5 : 0, n = Math.min(21, Math.floor((T.length - 1) / 2.4));
-    for (let i = n; i > 0; i--) { const p = T[Math.round(i * 2.4)]; this.put(Art.seg(Math.round(12 - i * 0.42)), p.x, p.y + Math.sin(this.time * 9 - i) * 0.4, { k: 0.66 }); }
-    this.put(Art.maw(!m.stun && Math.sin(this.time * 9) > 0 ? 1 : 0), m.x + (Math.random() - 0.5) * shake, m.y + (Math.random() - 0.5) * shake, { r: m.a || 0, k: 0.68 });
-    if (Math.random() < 0.3) this.burst(m.x, m.y, 1, Art.rgb(game.world.layer.dirt), 24, 1, 0.6, 60);
-    this.shake = Math.max(this.shake, 0.35 * clamp(1 - Math.hypot(m.x - game.s.px, m.y - game.s.py) / 45));
-  };
-
   // --- qəsəbə: bazanın arxasındakı təpədə 5 ev ---
   // Evlər: x və təpənin orada hündürlüyü. Uzaqdakılar (2, 3) əvvəl çəkilir
   const HOMES = [[103, 10], [151, 9], [76, 14], [124, 14], [47, 8]], ORDER = [2, 3, 0, 1, 4], SPAN = [54, 46, 44, 58, 60], SKY = 62;
@@ -341,9 +330,7 @@
       this.burst(e.a, e.b, 12, '#ffffff', r * 2.4, 2.4, 0.35, 0); this.burst(e.a, e.b - 2, r * 2, '#4a4650', r * 1.6, 2.6, 1.5, -9);
       this.rings.push({ x: e.a, y: e.b, r: r * 2.1, t: 0, d: 0.6, c: '#ffffff', fire: true });
       up(1.4 + r / 6);
-    } else if (e.type === 'monsterwake') { up(2); const m = s.monster; if (m) for (const d of [0.5, 0.9]) this.rings.push({ x: m.x, y: m.y, r: 26, t: 0, d, c: '#ff6a4a' }); }
-    else if (e.type === 'monsterhit') { up(3); this.burst(s.px, s.py, 26, '#ff6a4a', 44, 1.1, 0.6, 40); }
-    else if (e.type === 'monsterlava') { up(3); this.burst(e.a, e.b, 40, '#c9755a', 44, 1.6, 1, 40); this.burst(e.a, e.b, 30, '#ffb34e', 34, 1.2, 0.8, -10); this.rings.push({ x: e.a, y: e.b, r: 18, t: 0, d: 0.6, c: '#ffb34e' }); }
+    }
     else if (e.type === 'steam') for (let k = 0; k < 6 && game.world.get(e.a, e.b + k) === M.OBSIDIAN; k++) this.hot.set((e.b + k) * W + e.a, this.time);
     else if (e.type === 'multiplier') { this.burst(s.px, s.py, 20, '#ffd25a', 40, 0.9, 0.7, 0); this.text(s.px, s.py - 9, '×' + e.a, '#ffd25a', true); }
     else if (e.type === 'prestige') this.star = { n: e.a, t: 0, x: DQ.HOME_X };

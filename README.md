@@ -17,6 +17,12 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 |---|---|---|
 | ![Anbar](docs/anbar.jpg) | ![Soba](docs/soba.jpg) | ![Kvota xəritəsi](docs/kvota.jpg) |
 
+| Qəsəbə | Ekspedisiya |
+|---|---|
+| ![Qəsəbə](docs/qesebe.jpg) | ![Ekspedisiya](docs/ekspedisiya.jpg) |
+
+![Beş boss: kor köstəbək, qum soxulcanı, kristal canavar, lava böcəyi, plazma qırxayağı](docs/bosslar.jpg)
+
 ![Xəzinə otağı](docs/xezine.jpg)
 
 ## Necə oynanır
@@ -24,7 +30,7 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 - **Telefon:** barmağını basıb sürüşdür.
 - **Kompüter:** siçanı basılı saxla, qazıcı ona tərəf gedir. WASD və oxlar da işləyir, `1` bombanı, `2` şlanqı işlədir, `Esc` ayarları açır, menyuda yuxarı-aşağı oxları düymələri seçir.
 - Filiz damarını qır, parçalar özü qazıcıya uçur. Yük dolanda və ya yanacaq azalanda yuxarı qayıt.
-- Yuxarı çıxanda qazıcı lyukun altında qalır, mədənçi isə liftlə bayıra qalxır: sağa-sola gəz. Panel yalnız binanın özünə (və ya aşağıdakı ikona) toxunanda açılır. Qazıcıya bir dəfə toxunanda mədənçi qaçıb içinə girir, aşağı çəkmək də olur. Klaviaturada binanın önündə yuxarı ox panelini açır
+- Yuxarı çıxanda qazıcı lyukun altında qalır, mədənçi isə liftlə bayıra qalxır: sağa-sola gəz. Panel yalnız binanın özünə (və ya aşağıdakı ikona) toxunanda açılır. Qazıcıya yalnız aşağıda ortadakı düymə qaytarır. Klaviaturada binanın önündə yuxarı ox panelini açır.
 - Evdə rəflərdən sat, filizi sobaya at və külçə ərit (4 filiz + 1 kömür), qazıcını gücləndir.
 - Müştəri gələndə sifarişini yığ: vaxtında gətirsən, bazardan 60% baha alır. Satış Anbardadır: hamısını və ya seçdiyin yeşikləri sat, müştərinin filizinə toxunulmur.
 - Şaxta xəritəsində kvotanı ödə, dibdəki lay açılsın və növbəti qata en.
@@ -35,7 +41,8 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 - 5 fərqli qat, sonra getdikcə çətinləşən sonsuz Uçurum
 - Axan su və lava, tökülən qum; su ilə lava birləşəndə çatları qızaran obsidian körpü yaranır
 - Alətlər: 5 saniyəlik fitili olan bomba (gücləndirdikcə partlayış böyüyür) və suyu çəkib sıxan şlanq
-- Qum soxulcanı: çox səs salsan oyanır və qovur, lavaya çəksən yanır
+- Hər qatın yeri qazan öz bossu: kor köstəbək, qum soxulcanı, kristal canavar, lava böcəyi, plazma qırxayağı. Çox səs salsan oyanır.
+  Qırmızı yoldan qaç, boss yorulanda parlayan quyruğunu qaz. Dinamit və lava da hasar verir. Qalib pul, filiz və iksir alır
 - Ekspedisiya: hər enişdə yeni şaxta, 3 kristaldan 2 güc, dərinləşdikcə ×1-dən ×5-ə qalxan mükafat
 - Qəsəbə: bazanın arxasındakı təpədə 5 fərqli ev tikilir (tir ev, anbarlı ev, daş qala, saatlı ev, malikanə), hər sakin daimi bacarıq verir
 - 10 iksir, gündəlik tapşırıq (7 ləçəkli çiçək, 7-ci gün böyük mükafat) və göydə bürc yandıran prestij
@@ -78,9 +85,11 @@ Repo-da **Settings → Pages → Deploy from a branch → main / (root)** seç. 
 | `js/config.js` | Bütün balans: filizlər, qatlar, qiymətlər, təkmilləşdirmələr |
 | `js/world.js` | Dünyanın yaradılması, su/lava/qum fizikası, yaddaş formatı |
 | `js/game.js` | Qazma, yanacaq, yük, soba, satış, kvota, sifariş, xəzinə (DOM-suz) |
-| `js/field.js` | Mədənçi və lift, bomba, şlanq, soxulcan, ekspedisiya (DOM-suz) |
+| `js/field.js` | Mədənçi və lift, bomba, şlanq, ekspedisiya (DOM-suz) |
+| `js/boss.js` | Bosslar: canı, hücumu, zəif yeri, mükafatı (DOM-suz) |
 | `js/render.js` | Görüntü; bütün qrafika kodla çəkilir |
 | `js/fieldview.js`, `js/art.js` | Meydanın çəkilişi və piksel şəkillər |
+| `js/bossview.js` | Beş bossun hər kadr çəkilən canlı görüntüsü |
 | `js/guests.js` | 18 müştəri tipi: çəkilişi, gəlişi-gedişi və yer üstündə toxunuşun tanınması |
 | `js/stage.js` | Səhnələr: kristal seçimi, dərinlik şkalası, nadir tapıntı, çertyoj, kino zolağı |
 | `js/menu.js`, `js/logo.js` | Əsas menyu, onun fonu və loqo |
@@ -88,7 +97,7 @@ Repo-da **Settings → Pages → Deploy from a branch → main / (root)** seç. 
 | `js/music.js` | Mahnıların notları və onları çalan mühərrik |
 | `js/audio.js` | Səs effektləri, WebAudio ilə yaradılır |
 | `js/ui.js`, `js/icons.js` | İnterfeys və piksel ikonlar |
-| `js/scenes.js` | Panellərin səhnələri: anbar rəfləri, kərpic soba, şaxta xəritəsi |
+| `js/scenes.js` | Panellərin səhnələri: anbar zirzəmisi, soba, şaxta xəritəsi, qəsəbə küçəsi, ekspedisiya mağarası |
 | `js/lang.js`, `js/i18n.js` | 8 dildə yazılar və tərcümə köməkçiləri |
 | `tools/make-font.js` | Piksel rəqəm şriftini yaradır (`css/numbers.css`) |
 | `tests/` | Məntiq testləri və oyunu özü oynayan balans botu |
@@ -101,7 +110,7 @@ npm run bot     # bot 5 qatı keçir və vaxtları yazır
 ## In English
 
 A pixel-physics digging game for phones and desktop browsers. Drag to steer, break ore, smelt, sell, upgrade,
-serve customer orders, hunt for buried treasure chests, fill the quota and drill down to the next layer. No ads, works offline. Open `index.html` to play;
+serve customer orders, hunt for buried treasure chests, fight the digging boss of every layer, fill the quota and drill down to the next layer. No ads, works offline. Open `index.html` to play;
 the language follows your browser and can be changed in the settings.
 
 ## İlham

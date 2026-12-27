@@ -1,4 +1,4 @@
-// Piksel şəkillər: insan, bomba, soxulcan, evlər, iksirlər, alətlər. Hamısı kodla bir dəfə çəkilib saxlanılır.
+// Piksel şəkillər: insan, bomba, evlər, iksirlər, alətlər. Hamısı kodla bir dəfə çəkilib saxlanılır.
 (function (DQ) {
   'use strict';
   const { ORES, ITEMS, hash2 } = DQ, TAU = Math.PI * 2;
@@ -7,26 +7,37 @@
   const cache = new Map();
   let a; // hazırda çəkilən şəklin kətanı
 
-  // Fiqurlarla çəkilir, sonra təmiz piksel, işıq və tünd kontur alır
+  // Fiqurlarla çəkilən rəsmi təmizləyir: kəskin kənar, üstdən işıq, altdan kölgə, tünd kontur. wash: ağ parıltı 0..1, tone: rəng çaları
+  let mask = new Uint8Array(0);
+  function ink(w, h, wash = 0, tone) {
+    const im = a.getImageData(0, 0, w, h), d = im.data, W2 = w + 2, need = W2 * (h + 2);
+    if (mask.length < need) mask = new Uint8Array(need);
+    const s = mask; s.fill(0, 0, need);
+    for (let y = 0, i = 3, j = W2 + 1; y < h; y++, j += 2) for (let x = 0; x < w; x++, i += 4, j++) s[j] = d[i] > 110 ? 1 : 0;
+    for (let y = 0, i = 0, j = W2 + 1; y < h; y++, j += 2) for (let x = 0; x < w; x++, i += 4, j++) {
+      if (s[j]) {
+        const f = !s[j - W2] || !s[j - 1] ? 1.28 : !s[j + W2] || !s[j + 1] ? 0.7 : 1, up = f > 1 ? 14 : 0;
+        for (let k = 0; k < 3; k++) { let v = d[i + k] * f + up; if (tone) v *= tone[k]; d[i + k] = Math.min(255, v + (255 - v) * wash); }
+        d[i + 3] = 255;
+      } else if (s[j - 1] || s[j + 1] || s[j - W2] || s[j + W2]) { d[i] = 18; d[i + 1] = 11; d[i + 2] = 9; d[i + 3] = 255; } else d[i + 3] = 0;
+    }
+    a.putImageData(im, 0, 0);
+  }
+  const under = (g, draw) => { const was = a; a = g; draw(); a = was; };
   function art(key, w, h, draw) {
     let c = cache.get(key);
     if (c) return c;
     c = document.createElement('canvas'); c.width = w; c.height = h;
-    const was = a;
-    a = c.getContext('2d', { willReadFrequently: true }); draw();
-    const im = a.getImageData(0, 0, w, h), d = im.data, s = d.slice();
-    const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && s[(y * w + x) * 4 + 3] > 110;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      if (on(x, y)) {
-        const f = !on(x, y - 1) || !on(x - 1, y) ? 1.28 : !on(x, y + 1) || !on(x + 1, y) ? 0.7 : 1;
-        for (let k = 0; k < 3; k++) d[i + k] = Math.min(255, s[i + k] * f + (f > 1 ? 14 : 0));
-        d[i + 3] = 255;
-      } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) { d[i] = 18; d[i + 1] = 11; d[i + 2] = 9; d[i + 3] = 255; } else d[i + 3] = 0;
-    }
-    a.putImageData(im, 0, 0);
-    a = was; cache.set(key, c);
+    under(c.getContext('2d', { willReadFrequently: true }), () => { draw(); ink(w, h); });
+    cache.set(key, c);
     return c;
+  }
+  // Hər kadr yenidən çəkilən canlılar üçün: üslub eynidir, yaddaşa yazılmır
+  function live(c, w, h, draw, wash, tone) {
+    if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.clearRect(0, 0, c.width, c.height);
+    under(g, () => { draw(); ink(w, h, wash, tone); });
   }
   const D = (x, y, r, c) => { a.fillStyle = c; a.beginPath(); a.arc(x, y, r, 0, TAU); a.fill(); };
   const E = (x, y, rx, ry, c) => { a.fillStyle = c; a.beginPath(); a.ellipse(x, y, rx, ry, 0, 0, TAU); a.fill(); };
@@ -129,16 +140,6 @@
       B(11, y - r - 2, 4, 3, '#8d8690'); D(13, y, r, '#2d2a38'); D(13 - r * 0.25, y - r * 0.25, r * 0.55, '#45415a'); D(13 - r * 0.4, y - r * 0.42, r * 0.2, '#dfe6ff');
     }),
     nozzle: () => art('nozzle', 12, 9, () => { B(1, 2, 7, 5, '#d9a441'); B(7, 1, 3, 7, '#8a5a12'); }),
-    // soxulcan: bədən halqası və ağız
-    seg: r => art('seg' + r, r * 2 + 4, r * 2 + 4, () => { const c = r + 2; D(c, c, r, '#b86a4c'); E(c, c + r * 0.45, r * 0.8, r * 0.5, '#e7b288'); L('#8a4532', 1.6, c - r * 0.2, c - r, c + r * 0.15, c, c - r * 0.2, c + r); }),
-    maw: o => art('maw' + o, 38, 38, () => {
-      D(19, 19, 15, '#c9755a'); D(19, 19, 12.5, '#7a3428'); D(20, 19, 8 + o * 3, '#2a0c10');
-      for (let i = 0; i < 12; i++) {
-        const q = i / 12 * TAU, r = 9 + o * 3;
-        PG('#fff2d8', 20 + Math.cos(q - 0.2) * r, 19 + Math.sin(q - 0.2) * r, 20 + Math.cos(q + 0.2) * r, 19 + Math.sin(q + 0.2) * r, 20 + Math.cos(q) * (r - 5), 19 + Math.sin(q) * (r - 5));
-      }
-      D(20, 19, 3, '#e2374a');
-    }),
     // Qəsəbənin 5 evi, hərəsi öz sakininə görə: tir ev, anbarlı ev, daş qala, saatlı ev, böyük malikanə.
     // Kətan 64×88, evin oturacağı y = 86. LIT gecə yanan yerləri saxlayır
     house: i => { const was = lit; lit = LIT[i] || (LIT[i] = []); const c = art('house' + i, 64, 88, HOMES[i]); lit = was; return c; },
@@ -268,5 +269,5 @@
   };
 
   Art.rgb = rgb;
-  Art.pen = { art, D, E, B, PG, L, lerp, ctx: () => a };
+  Art.pen = { art, live, D, E, B, PG, L, lerp, ctx: () => a };
 })(globalThis.DQ = globalThis.DQ || {});

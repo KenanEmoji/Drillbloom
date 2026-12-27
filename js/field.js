@@ -1,4 +1,4 @@
-// Meydan qaydaları: yer üstündə insan, bomba, şlanq, soxulcan. DOM-dan asılı deyil.
+// Meydan qaydaları: yer üstündə insan, bomba, şlanq. DOM-dan asılı deyil.
 (function (DQ) {
   'use strict';
   const { M, W, SURF, SOLID, ORES, hash2 } = DQ, DT = DQ.DT, P = DQ.Game.prototype;
@@ -10,14 +10,13 @@
   DQ.DOORS = [[60, 83, 'store'], [84, 95, 'quota'], [112, 129, 'shop'], [130, 147, 'furnace']];
   DQ.MAN = { out: 1.35, in: 0.95, speed: 30, dash: 66 }; // liftlə qalxma, enmə (san), gəzmə sürəti, qazıcıya qaçış
   DQ.BOMB = { fuse: 5, price: 250, pack: 3 };
-  DQ.WORM = { limit: 100, chase: 26, bite: 0.3, rest: 3.2 }; // səs həddi, təqib vaxtı, dişləmə, dişləyəndən sonra fasilə
 
   const diggable = m => SOLID[m] && m !== M.BEDROCK && m !== M.SEAL;
 
   // Yeni şaxta: köhnə şaxtadan qalan hər şey silinir
   P.fresh = function () {
-    this.bombs = []; this.drops = []; this.hose = null; this.trail = [];
-    this.s.monster = null;
+    this.bombs = []; this.drops = []; this.hose = null; this.trail = []; this.shots = []; // trail: bossun yolu, shots: onun güllələri
+    this.s.monster = null; this.scar = 1; this.safe = 0; // scar: yarımçıq döyüşdən bossun qalan canı
   };
 
   // --- yer üstü ---
@@ -56,7 +55,6 @@
       },
     },
     lavaNear: { get() { return this.docked ? 0 : clamp(1 - (this.lavaDist - this.st.radius) / 15, 0, 1); } },
-    wormHere: { get() { return this.s.layer > 0 || this.s.expedition.active; } },
     cargoValue: { get() { let v = 0; for (const id in this.s.cargo) v += this.s.cargo[id] * this.price(id).each; return Math.round(v); } },
   });
 
@@ -91,16 +89,19 @@
     if (this.s.expedition.pending.length) this.emit('expeditionchoice', this.s.expedition.pending.slice());
   };
 
-  // Toxunulan yerə özü gedir; qazıcının üstünə toxunanda içinə girir
+  // Toxunulan yerə özü gedir. Qazıcının üstündən keçsə də minmir
   P.walkTo = function (x) {
-    if (!this.docked || !this.man) return;
-    this.goal = { x: clamp(x, 9, W - 9), enter: Math.abs(x - this.s.px) < 7 };
+    if (this.docked && this.man) this.goal = { x: clamp(x, 9, W - 9), enter: false };
+  };
+  // Qazıcıya minməyin tək yolu: aşağıdakı orta düymə
+  P.dive = function () {
+    if (this.docked && this.man) this.goal = { x: this.s.px, enter: true };
   };
 
   P.walk = function (ix, iy) {
     const s = this.s, m = this.man || (this.surface(), this.man);
     this.vx = this.vy = 0;
-    m.t += DT * (m.phase !== 'walk' && (m.quick || this.goal || Math.hypot(ix, iy) > 0.3) ? 1.45 : 1); // tələsəndə lift də tez gedir
+    m.t += DT * (m.phase !== 'walk' && (m.quick || this.goal || Math.abs(ix) > 0.3) ? 1.45 : 1); // tələsəndə lift də tez gedir
     if (m.phase === 'out') {
       m.x = this.pose.x;
       if (m.t >= DQ.MAN.out) { m.phase = 'walk'; m.t = 0; m.x = s.px; this.emit('landed'); }
@@ -111,13 +112,13 @@
       if (m.t >= DQ.MAN.in) this.enter();
       return;
     }
-    m.hand = Math.abs(ix) > 0.15 || Math.abs(iy) > 0.15;
+    m.hand = Math.abs(ix) > 0.15;
     if (m.hand) this.goal = null;
-    const down = iy > 0.5 && iy > Math.abs(ix), goal = this.goal;
-    let go = Math.abs(ix) > 0.15 && !down ? ix : 0;
-    if (down || (goal && goal.enter)) {
+    const goal = this.goal;
+    let go = m.hand ? ix : 0;
+    if (goal && goal.enter) {
       const d = s.px - m.x;
-      if (Math.abs(d) < 1.6) { m.phase = 'in'; m.t = 0; m.vx = 0; m.quick = !!goal; this.goal = null; this.emit('lift'); return; }
+      if (Math.abs(d) < 1.6) { m.phase = 'in'; m.t = 0; m.vx = 0; m.quick = true; this.goal = null; this.emit('lift'); return; }
       go = clamp(d / 5, -1, 1) || 0; if (Math.abs(go) < 0.35) go = Math.sign(d) * 0.35;
     } else if (goal) {
       const d = goal.x - m.x;
@@ -193,10 +194,9 @@
         this.vx += dx / d * 45 * k; this.vy += dy / d * 45 * k;
       }
     }
-    const m = s.monster;
-    if (m && Math.hypot(m.x - b.x, m.y - b.y) < R + 7) m.stun = DQ.WORM.rest;
-    s.noise = Math.min(DQ.WORM.limit, s.noise + 25);
+    if (!s.monster && !s.quiet) s.noise = Math.min(DQ.BOSS.limit, s.noise + 25);
     this.emit('blast', b.x, b.y - 1, R);
+    this.blastBoss(b);
   };
 
   // --- şlanq: ucu yaxın gölməçədə, burnu qazıcının baxdığı tərəfdə ---
@@ -270,55 +270,6 @@
     this.s.money -= DQ.BOMB.price;
     this.s.tools.dynamite += DQ.BOMB.pack;
     return true;
-  };
-
-  // --- qum soxulcanı: qazma səsi yığılır, dolanda oyanır ---
-  P.updateMonster = function (dt) {
-    const s = this.s, w = this.world, E = DQ.WORM;
-    if (this.docked || !this.wormHere) { s.noise = Math.max(0, s.noise - dt * 12); s.monster = null; this.trail.length = 0; return; }
-    if (!s.monster) {
-      s.noise = clamp(s.noise + dt * (this.dig > 0.2 ? 0.55 + 0.28 * Math.min(8, this.digHard) : -2), 0, E.limit);
-      if (s.noise < E.limit) return;
-      const y = s.py + 44 < w.H - 14 ? s.py + 44 : s.py - 44, x = clamp(s.px + (s.px < W / 2 ? 34 : -34), 14, W - 14);
-      s.monster = { x, y: Math.max(SURF + 14, y), a: Math.atan2(s.py - y, s.px - x), layer: s.layer, awake: true, t: 0, stun: 0 };
-      this.trail.length = 0;
-      this.emit('monsterwake');
-    }
-    const m = s.monster;
-    if (m.layer !== undefined && m.layer !== s.layer) { s.monster = null; return; }
-    m.t = (m.t || 0) + dt;
-    s.noise = Math.max(0, E.limit * (1 - m.t / E.chase)); // göstərici təqibin nə qədər qaldığını göstərir
-    for (const [x, y] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (w.get(Math.floor(m.x + x), Math.floor(m.y + y)) === M.LAVA) {
-      s.monster = null; s.noise = 0;
-      this.addXp(15 + 10 * w.layerIndex);
-      const list = w.layer.ores.slice(1); // yediyi filizlər tökülür
-      for (let i = 0; i < 12; i++) this.bits.push({ x: m.x, y: m.y - 3, ore: DQ.ORE_INDEX[list[i % list.length][0]], rest: false, age: 0, vx: (Math.random() - 0.5) * 50, vy: -20 - Math.random() * 30 });
-      this.emit('monsterlava', m.x, m.y);
-      return;
-    }
-    if (m.t > E.chase) { s.monster = null; s.noise = 0; this.emit('monstergone'); return; }
-    const dx = s.px - m.x, dy = s.py - m.y, d = Math.hypot(dx, dy) || 1;
-    m.stun = Math.max(0, (m.stun || 0) - dt);
-    if (!m.stun && d < this.st.radius + 4.5) {
-      m.stun = E.rest;
-      s.hull -= this.st.hull * E.bite * (s.shield > 0 ? 0.35 : 1);
-      this.vx += dx / d * 60; this.vy += dy / d * 60;
-      this.emit('monsterhit');
-      if (s.hull <= 0) { s.monster = null; s.noise = 0; this.home('dead'); return; }
-    }
-    m.a = (m.a === undefined ? Math.atan2(dy, dx) : m.a) + clamp(near2(Math.atan2(dy, dx) + (m.stun ? 2.6 : Math.sin(m.t * 2.4) * 0.35), m.a || 0), -1.7 * dt, 1.7 * dt);
-    const v = (3 + this.st.speed * 0.6) * (m.stun ? 0.7 : 1) * dt;
-    const nx = clamp(m.x + Math.cos(m.a) * v, 12, W - 12), ny = clamp(m.y + Math.sin(m.a) * v, SURF + 12, w.H - 14);
-    m.x = nx; m.y = ny;
-    for (let y = Math.floor(ny - 5); y <= ny + 5; y++) for (let x = Math.floor(nx - 5); x <= nx + 5; x++) {
-      const i = y * W + x, c = w.get(x, y);
-      if ((x + 0.5 - nx) ** 2 + (y + 0.5 - ny) ** 2 > 22 || !diggable(c)) continue;
-      w.c[i] = M.AIR; w.live[y] = 1;
-      if (c >= M.ORE && Math.random() < 0.25) this.bits.push({ x: x + 0.5, y: y + 0.5, ore: c - M.ORE, rest: false, age: 0, vx: 0, vy: -10 });
-      else if (Math.random() < 0.04) this.emit('debris', x, y, c);
-    }
-    const last = this.trail[0]; // gövdə başın getdiyi yolla gəlir
-    if (!last || Math.hypot(last.x - nx, last.y - ny) > 1) { this.trail.unshift({ x: nx, y: ny }); if (this.trail.length > 56) this.trail.pop(); }
   };
 
   // --- ekspedisiya ---

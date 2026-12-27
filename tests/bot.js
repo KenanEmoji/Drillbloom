@@ -5,6 +5,7 @@ require('../js/config.js');
 require('../js/world.js');
 require('../js/game.js');
 require('../js/field.js');
+require('../js/boss.js');
 const DQ = globalThis.DQ, { M, W, SURF } = DQ;
 
 function seedRandom(seed) { Math.random = DQ.rng(seed); }
@@ -102,7 +103,7 @@ function run(layers, seed, log) {
           retarget = 1.5;
         }
         ix = target.x - s.px; iy = target.y - s.py;
-        if (g.docked) { ix = 0; iy = 1; } // insan qazıcıya minir
+        if (g.docked) { ix = iy = 0; if (!g.goal) g.dive(); } // orta düymə: insan qazıcıya minir
       }
       // ilişmə yoxlaması
       stuck += DQ.DT;

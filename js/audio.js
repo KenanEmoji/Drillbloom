@@ -154,6 +154,16 @@
         case 'monsterwake': this.tone(58, 1.1, 'sawtooth', 0.2, 0.45); this.tone(61, 1.1, 'sawtooth', 0.12, 0.5); this.hiss(0.9, 220, 0.4); break;
         case 'monsterhit': this.tone(90, 0.3, 'square', 0.16, 0.4); this.hiss(0.35, 900, 0.3); break;
         case 'monsterlava': this.hiss(0.9, 1800, 0.3); this.tone(420, 0.9, 'sawtooth', 0.12, 0.12); break;
+        case 'bosswind': this.tone(150, 0.5, 'sawtooth', 0.1, 2.4); this.tone(1100, 0.08, 'square', 0.05); this.tone(1100, 0.08, 'square', 0.05, 0, 0.16); break;
+        case 'bossdash': this.hiss(0.45, 420, 0.32); this.tone(210, 0.4, 'sawtooth', 0.1, 0.3); break;
+        case 'bosstired': this.tone(240, 0.5, 'triangle', 0.09, 0.45); this.tone(1240, 0.14, 'sine', 0.05, 1.3, 0.1); break;
+        case 'bosshit': if (e.d) { this.hiss(0.08, 2600, 0.12); this.tone(300 + Math.random() * 120, 0.1, 'square', 0.07, 0.6); } else this.tone(1500 + Math.random() * 500, 0.05, 'square', 0.03, 0.6); break;
+        case 'bossroar': this.tone(96, 0.9, 'sawtooth', 0.2, 0.5); this.tone(103, 0.9, 'sawtooth', 0.12, 0.55); this.hiss(0.6, 380, 0.3); break;
+        case 'bossgulp': this.tone(180, 0.2, 'sine', 0.16, 0.45); break;
+        case 'bossdying': this.tone(170, 1.6, 'sawtooth', 0.15, 0.22); for (let i = 0; i < 6; i++) this.tone(120 + i * 14, 0.16, 'square', 0.08, 0.4, i * 0.26); this.hiss(1.5, 300, 0.24); break;
+        case 'bossdown': this.hiss(1, 170, 0.6); this.tone(80, 0.8, 'sawtooth', 0.2, 0.3); this.run([0, 4, 7, 11, 14, 19], 0.45, 'triangle', 0.13, 0.1, 0.15, 1); break;
+        case 'spit': if (e.a === 'wolf') { this.hiss(0.3, 4200, 0.16); this.tone(1300, 0.2, 'triangle', 0.06, 0.5); } else if (e.a === 'beetle') this.hiss(0.5, 700, 0.3); else this.tone(620, 0.35, 'sawtooth', 0.07, 0.3); break;
+        case 'shothit': this.hiss(0.2, 1500, 0.22); this.tone(180, 0.16, 'square', 0.1, 0.5); break;
         case 'monstergone': this.tone(90, 0.8, 'sawtooth', 0.06, 0.5); break;
         case 'rareore': this.hiss(0.3, 5200, 0.08); this.run([0, 4, 7, 11, 14], 0.35, 'triangle', 0.1, 0.07, 0, 2); break;
         case 'multiplier': this.run([0, 4, 7], 0.18, 'square', 0.06, 0.06); break;

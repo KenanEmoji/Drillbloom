@@ -64,7 +64,7 @@
     constructor(app) {
       this.app = app; this.time = 0;
       this.list = []; this.now = null; // növbədəki və hazırkı səhnə
-      this.wake = 0; this.pulse = 0;
+      this.wake = 0; this.pulse = 0; this.foe = null; this.cheer = 0;
       this.kr = null; this.story = null; this.mood = -1; this.layer = app.game.s.layer;
       const skip = () => { if (this.now && this.now.t > 0.7) this.now.t = Math.max(this.now.t, SHOW.blue - 0.35); };
       $('stage').addEventListener('pointerdown', skip);
@@ -78,7 +78,7 @@
     get blocking() { return !!this.now && this.now.kind === 'blue'; }
 
     push(kind, data) { if (this.list.length < 4) this.list.push(Object.assign({ kind, t: 0 }, data)); }
-    reset() { this.list = []; this.now = null; this.kr = null; this.story = null; this.wake = 0; this.layer = this.app.game.s.layer; }
+    reset() { this.list = []; this.now = null; this.kr = null; this.story = null; this.wake = this.cheer = 0; this.layer = this.app.game.s.layer; }
 
     tell(layer) { // qatın hekayəsi
       this.layer = layer;
@@ -95,7 +95,8 @@
       else if (e.type === 'rareore') this.push('find', { img: Art.gem(e.a), name: DQ.itemName(e.a), col: Art.rgb(DQ.ORES[DQ.ITEMS[e.a].ore].hi) });
       else if (e.type === 'chest' && e.d === 'rare') this.push('find', e.a === 'potion' ? { img: Art.potion(DQ.ITEMS[e.b].potion), name: DQ.itemName(e.b), col: '#ffe29a' } : { skin: e.b, name: t('c_skin'), col: DQ.SKINS[e.b].hullL });
       else if (e.type === 'daily') this.push('bloom', { pay: e.a, n: DQ.petals(s.daily), streak: e.b, week: e.c });
-      else if (e.type === 'monsterwake') this.wake = 1.3;
+      else if (e.type === 'monsterwake') { this.foe = { kind: e.a }; this.wake = 1.9; this.cheer = 0; }
+      else if (e.type === 'bossdown') { this.foe = { kind: e.a, pay: e.b }; this.cheer = 2.8; this.wake = 0; }
       else if (e.type === 'multiplier') this.pulse = 1;
       else if (e.type === 'layer') { if (e.a !== this.layer) this.tell(e.a); }
       else if (e.type === 'expeditionpower' && this.kr) {
@@ -211,9 +212,10 @@
     // --- bütöv ekran: nadir tapıntı, çertyoj, çiçək, oyanma ---
     show(dt) {
       const c = $('stage');
-      if (!this.now && this.list.length && !this.story && !this.kr) { this.now = this.list.shift(); if (this.now.kind === 'blue') this.app.drag = null; }
+      // döyüşdə ekran örtülmür: səhnə bossdan sonraya qalır
+      if (!this.now && this.list.length && !this.story && !this.kr && !this.app.game.s.monster) { this.now = this.list.shift(); if (this.now.kind === 'blue') this.app.drag = null; }
       const q = this.now;
-      if (!q && this.wake <= 0) { c.hidden = true; return; }
+      if (!q && this.wake <= 0 && this.cheer <= 0) { c.hidden = true; return; }
       c.hidden = false; c.classList.toggle('block', this.blocking);
       const d = Math.min(window.devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight, u = Math.min(w / 400, h / 300, 2);
       if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
@@ -230,9 +232,17 @@
       } else c.style.opacity = 1;
       if (this.wake > 0) {
         this.wake -= dt;
-        const t0 = 1.3 - this.wake, [x, y, W, H0] = this.box, r = Math.hypot(W, H0) / 2, v = g.createRadialGradient(200, 150, r * 0.4, 200, 150, r);
+        const t0 = 1.9 - this.wake, k = back(k01(t0, 0, 0.35)), [x, y, W, H0] = this.box, r = Math.hypot(W, H0) / 2, v = g.createRadialGradient(200, 150, r * 0.4, 200, 150, r);
         v.addColorStop(0, 'rgba(255,40,20,0)'); v.addColorStop(1, `rgba(255,40,20,${(0.55 * clamp(this.wake)).toFixed(3)})`); H(x, y, W, H0, v);
-        g.globalAlpha = clamp(this.wake * 3); T(t('wokeUp'), 200, 70, 30 + (DQ.calm() ? 0 : 12 * (1 - out(k01(t0, 0, 0.3)))), '#ff6a4a', 'center', 1, 900); g.globalAlpha = 1;
+        g.globalAlpha = clamp(this.wake * 3); const up = Math.max(-80, y + 8);
+        pic(DQ.bossFace(this.foe.kind), 200, up + 50, 1.2 + 0.8 * k);
+        T(t('boss_' + this.foe.kind), 200, up + 92, 22, '#ffe1c4', 'center', 1, 800); T(t('wokeUp'), 200, up + 119, 24 + (DQ.calm() ? 0 : 12 * (1 - out(k01(t0, 0, 0.3)))), '#ff6a4a', 'center', 1, 900); g.globalAlpha = 1;
+      }
+      if (this.cheer > 0) { // boss məğlub oldu; oyun davam edir, ona görə ekran qaralmır
+        this.cheer -= dt;
+        const t0 = 2.8 - this.cheer, k = back(k01(t0, 0, 0.45)), y = Math.max(-80, this.box[1] + 8);
+        g.globalAlpha = clamp(this.cheer * 2.5); rays(200, y + 62, 14, 150, '255,214,110', t0 * 0.6, k01(t0, 0, 0.4)); pic(DQ.bossFace(this.foe.kind), 200, y + 56, 1.2 + 1.2 * k);
+        T(t('boss_' + this.foe.kind), 200, y + 102, 19, '#ffe1c4', 'center', 1, 800); T(t('bossDown'), 200, y + 131, 30, '#ffd25a', 'center', 1, 900); N('+' + DQ.money(this.foe.pay), 200, y + 162, 18, '#a6e07a'); g.globalAlpha = 1;
       }
     }
     dim(k) { const [x, y, w, h] = this.box; H(x, y, w, h, `rgba(18,11,9,${k})`); }

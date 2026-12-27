@@ -246,11 +246,12 @@
         if (this.set.vibro && navigator.vibrate) {
           if (e.type === 'level') navigator.vibrate(40);
           else if (e.type === 'unlock') navigator.vibrate([45, 35, 90]);
-          else if (e.type === 'boom' || e.type === 'blast' || e.type === 'monsterhit') navigator.vibrate([80, 40, 160]);
-          else if (e.type === 'monsterwake' || e.type === 'rareore') navigator.vibrate([60, 40, 60]);
+          else if (e.type === 'boom' || e.type === 'blast' || e.type === 'monsterhit' || e.type === 'bossdown') navigator.vibrate([80, 40, 160]);
+          else if (e.type === 'monsterwake' || e.type === 'bossroar' || e.type === 'rareore') navigator.vibrate([60, 40, 60]);
+          else if (e.type === 'bosswind' || e.type === 'shothit') navigator.vibrate(30);
         }
         if (e.type === 'home') this.view.cam.set = false;
-        if (e.type === 'dock' || e.type === 'quota' || e.type === 'layer' || e.type === 'chest' || e.type === 'daily') this.saveT = 99;
+        if (e.type === 'dock' || e.type === 'quota' || e.type === 'layer' || e.type === 'chest' || e.type === 'daily' || e.type === 'bossdown') this.saveT = 99;
       }
     }
   }

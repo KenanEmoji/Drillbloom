@@ -28,7 +28,7 @@
       daily: { day: '', id: '', progress: 0, goal: 0, streak: 0, lastDone: '', complete: false },
       prestige: 0,
       expedition: { active: false, depth: 0, multiplier: 1, pending: [], powers: [], buff: { power: 0, cargo: 0, armor: 0 } },
-      tools: { dynamite: 3 }, noise: 0, monster: null,
+      tools: { dynamite: 3 }, noise: 0, monster: null, quiet: 0, kills: {}, // boss: səs, özü, sakitlik, qələbələr
       town: { houses: 0, skills: [] },
       stats: { deep: 0, dug: 0, earned: 0 }, last: 0,
     };
@@ -44,6 +44,7 @@
       // Lent və buruq oyundan çıxarılıb: köhnə yaddaşda alınanların pulu qaytarılır
       if (Array.isArray(this.s.machines)) for (const m of this.s.machines) this.s.money += m.type === 'conveyor' ? 500 : m.type === 'drill' ? 1200 : 0;
       delete this.s.machines;
+      this.s.kills = Object.assign({}, this.s.kills);
       this.s.town = Object.assign({ houses: 0, skills: [] }, this.s.town);
       this.world = world || DQ.World.generate(this.s.layer, this.s.seed, this.isOpen(this.s.layer));
       this.events = [];
@@ -64,7 +65,7 @@
       this.s.daily = Object.assign({ day: '', id: '', progress: 0, goal: 0, streak: 0, lastDone: '', complete: false }, this.s.daily);
       this.syncDaily();
       this.recalc();
-      this.s.noise = Math.min(DQ.WORM.limit - 1, this.s.noise || 0);
+      this.s.noise = Math.min(DQ.BOSS.limit - 1, this.s.noise || 0);
       this.lavaDist = 99; this.man = null; this.goal = null;
       this.fresh();
       this.docked = false;
@@ -157,6 +158,7 @@
       this.updateLandmarks();
       this.updateOrder();
       this.updateMonster(DT);
+      this.updateShots(DT);
       this.furnace(DT);
       this.fullWarn -= DT; this.bedWarn -= DT;
       this.reveal();
