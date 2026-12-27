@@ -24,9 +24,9 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 - **Telefon:** barmağını basıb sürüşdür.
 - **Kompüter:** siçanı basılı saxla, qazıcı ona tərəf gedir. WASD və oxlar da işləyir, `1` bombanı, `2` şlanqı işlədir, `Esc` ayarları açır, menyuda yuxarı-aşağı oxları düymələri seçir.
 - Filiz damarını qır, parçalar özü qazıcıya uçur. Yük dolanda və ya yanacaq azalanda yuxarı qayıt.
-- Yuxarı çıxanda qazıcı lyukun altında qalır, mədənçi isə liftlə bayıra qalxır: sağa-sola gəz, binanın önündə dayan, paneli özü açılsın. Aşağı çəkəndə və ya qazıcıya toxunanda yenidən enirsən.
+- Yuxarı çıxanda qazıcı lyukun altında qalır, mədənçi isə liftlə bayıra qalxır: sağa-sola gəz. Panel yalnız binanın özünə (və ya aşağıdakı ikona) toxunanda açılır. Qazıcıya bir dəfə toxunanda mədənçi qaçıb içinə girir, aşağı çəkmək də olur. Klaviaturada binanın önündə yuxarı ox panelini açır
 - Evdə rəflərdən sat, filizi sobaya at və külçə ərit (4 filiz + 1 kömür), qazıcını gücləndir.
-- Müştəri gələndə sifarişini yığ: vaxtında gətirsən, bazardan 60% baha alır. "Hamısını sat" onun filizinə toxunmur.
+- Müştəri gələndə sifarişini yığ: vaxtında gətirsən, bazardan 60% baha alır. Satış Anbardadır: hamısını və ya seçdiyin yeşikləri sat, müştərinin filizinə toxunulmur.
 - Şaxta xəritəsində kvotanı ödə, dibdəki lay açılsın və növbəti qata en.
 
 ## Nə var
@@ -37,10 +37,10 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 - Alətlər: 5 saniyəlik fitili olan bomba (gücləndirdikcə partlayış böyüyür) və suyu çəkib sıxan şlanq
 - Qum soxulcanı: çox səs salsan oyanır və qovur, lavaya çəksən yanır
 - Ekspedisiya: hər enişdə yeni şaxta, 3 kristaldan 2 güc, dərinləşdikcə ×1-dən ×5-ə qalxan mükafat
-- Qəsəbə: bazanın arxasındakı təpədə 5 fərqli ev tikilir (tir ev, anbarlı ev, daş qala, yel dəyirmanı, malikanə), hər sakin daimi bacarıq verir
+- Qəsəbə: bazanın arxasındakı təpədə 5 fərqli ev tikilir (tir ev, anbarlı ev, daş qala, saatlı ev, malikanə), hər sakin daimi bacarıq verir
 - 10 iksir, gündəlik tapşırıq (7 ləçəkli çiçək, 7-ci gün böyük mükafat) və göydə bürc yandıran prestij
 - 10 filiz, 5 külçə, 45 saniyədən bir dəyişən birja qiymətləri
-- Sifarişlər: hər müştərinin öz istəyi və gözləmə vaxtı var
+- Sifarişlər: 18 müştəri tipi növbə ilə gəlir (dəmirçi, aşpaz, pirat, cəngavər, kosmonavt, robot, nənə və b.), hərəsinin öz istəyi və gözləmə vaxtı var. Hazır olanda müştəriyə toxun
 - Hər şaxtada daş otaqda gizlənmiş 2-3 xəzinə sandığı: pul, evə qədər 2.5 dəfə güc və ya qazıcıya nadir rəng (6 rəng)
 - Daş torpaqdan, bərk daş isə daşdan yavaş qazılır: yolunu seçmək lazımdır
 - 14 təkmilləşdirmə; emalatxanadakı sxem hər birinin qazıcının harasını gücləndirdiyini göstərir
@@ -81,6 +81,7 @@ Repo-da **Settings → Pages → Deploy from a branch → main / (root)** seç. 
 | `js/field.js` | Mədənçi və lift, bomba, şlanq, soxulcan, ekspedisiya (DOM-suz) |
 | `js/render.js` | Görüntü; bütün qrafika kodla çəkilir |
 | `js/fieldview.js`, `js/art.js` | Meydanın çəkilişi və piksel şəkillər |
+| `js/guests.js` | 18 müştəri tipi: çəkilişi, gəlişi-gedişi və yer üstündə toxunuşun tanınması |
 | `js/stage.js` | Səhnələr: kristal seçimi, dərinlik şkalası, nadir tapıntı, çertyoj, kino zolağı |
 | `js/menu.js`, `js/logo.js` | Əsas menyu, onun fonu və loqo |
 | `js/drill.js` | Qazıcının 6 mərhələsi və üstünə taxılan hissələr |

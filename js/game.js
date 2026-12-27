@@ -537,12 +537,14 @@
       for (const id in this.s.store) if (!this.s.keep[id] && !ITEMS[id].potion) sum += this.spare(id) * this.price(id).each;
       return Math.round(sum);
     }
-    sellAll() {
+    // Seçilən yeşikləri satır. Kilidlənən filizə, iksirə və müştərinin istədiyi miqdara toxunmur
+    sellMany(ids) {
       let sum = 0;
-      for (const id of Object.keys(this.s.store)) if (!this.s.keep[id] && !ITEMS[id].potion) sum += this.sell(id, true, this.spare(id));
+      for (const id of ids) if (!this.s.keep[id] && !ITEMS[id].potion) sum += this.sell(id, true, this.spare(id));
       if (sum) { this.emit('sold', sum); this.maybePotion(); }
       return sum;
     }
+    sellAll() { return this.sellMany(Object.keys(this.s.store)); }
     drink(id) {
       const s = this.s, item = ITEMS[id];
       if (!item || !item.potion || !(s.store[id] > 0)) return false;
@@ -592,7 +594,7 @@
       if (s.order) {
         const left = s.order.until - s.play;
         if (left <= 30 && left > 0 && !s.order.warned) { s.order.warned = true; this.emit('orderwarning'); }
-        if (s.play > s.order.until) { this.endOrder(O.wait); this.emit('orderlate'); }
+        if (s.play > s.order.until) { const who = s.order.who || 0; this.endOrder(O.wait); this.emit('orderlate', who); }
         return;
       }
       if (s.play < s.nextOrder || !Object.values(s.up).some(Boolean)) return; // birinci müştəri ilk təkmilləşdirmədən sonra gəlir
@@ -606,8 +608,9 @@
         items.push([id, n]); pay += n * ITEMS[id].value * O.pay;
       }
       if (!items.length) return;
-      s.order = { items, pay: Math.round(pay), until: s.play + O.time };
-      this.emit('order');
+      s.guest = ((s.guest === undefined ? Math.floor(s.play) : s.guest) + 7) % DQ.GUESTS; // 18 tipin hamısı növbə ilə gəlir, təkrar olmur
+      s.order = { items, pay: Math.round(pay), until: s.play + O.time, who: s.guest };
+      this.emit('order', s.guest);
     }
     fillOrder() {
       const s = this.s, o = s.order;

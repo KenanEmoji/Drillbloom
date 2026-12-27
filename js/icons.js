@@ -23,7 +23,6 @@
     // baza
     store: [{ a: '#d2664a', b: '#8d4a34', c: '#f7b63c' }, ['.....kk.....', '...kkaakk...', '.kkaaaaaakk.', 'kaaaaaaaaaak', 'kkkkkkkkkkkk', 'kbbbbbbbbbbk', 'kbkkkkkkkkbk', 'kbkccckcckbk', 'kbkcwckcwkbk', 'kbkkkkkkkkbk', 'kbkccckcckbk', 'kkkkkkkkkkkk']],
     shop: [{ a: '#c3ced6', b: '#7d8b97', c: '#b07a48' }, ['.kkkkkkkkk..', 'kwwwaaaabbk.', 'kwaaaaaabbbk', 'kaaaaaabbbk.', '.kkkkcckkk..', '....kcck....', '....kcck....', '....kcck....', '....kcck....', '....kcck....', '....kcck....', '....kkkk....']],
-    map: [{ a: '#e8d3a6', c: '#5fa83a', b: '#8d6a3f' }, ['............', '............', 'kkkkkkkkkkkk', 'kaaaaaaaaaak', 'kaaccaaaaaak', 'kaaccaaaccak', 'kaaaacccaaak', 'kaaaaaaacaak', 'kaaaaaaaaaak', 'kkkkkkkkkkkk', '............', '............']],
     quota: [{ b: '#b59c80', c: '#f7b63c', g: '#5fa83a' }, ['....kkkk....', '.kkkccccckk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kwgwbbbbwk.', '.kwwwwwwwwk.', '.kwgwbbbbwk.', '.kwwwwwwwwk.', '.kwgwbbbwwk.', '.kwwwwwwwwk.', '.kkkkkkkkkk.', '............']],
     expedition: [{ a: '#d07c42', b: '#7c4931', c: '#ffe27a' }, ['....kkkk....', '..kkaaaakk..', '.kaaaaaaabk.', 'kaacaaaaaabk', 'kkkkkkkkkkkk', '..kbbbbk....', '.kbbbbbbk...', 'kbbbbbbbbk..', '....kk......', '....kk......', '....kk......', '............']],
     town: [{ a: '#d6a65b', b: '#79513c', c: '#e4d7b8' }, ['....kkkk....', '...kaaaak...', '..kaaaaaak..', '.kaaaaaaaak.', 'kaaaaaaaaaak', 'kkkkkkkkkkkk', 'kbbk...kbbkk', 'kbbk...kbbkk', 'kbbk...kbbkk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk', '............']],
@@ -71,22 +70,28 @@
   const LUMP = ['....###.....', '..######....', '.########...', '.#########..', '###########.', '############', '.###########', '.##########.', '..########..', '...####.....'];
   // Filiz və külçə: rəngi config.js-dən gəlir
   DQ.itemIcon = function (id) {
-    const it = DQ.ITEMS[id], o = DQ.ORES[it.ore];
+    const it = DQ.ITEMS[id];
     if (it.potion) return DQ.Art.img(id, DQ.Art.potion(it.potion), 'item pot');
-    const src = url('item' + id, 12, 12, g => {
-      if (it.ingot) {
-        g.fillStyle = rgb(o.color, 0.5); g.fillRect(1, 4, 10, 6);
-        g.fillStyle = rgb(o.color, 0.95); g.fillRect(2, 5, 8, 4);
-        g.fillStyle = rgb(o.hi, 1); g.fillRect(3, 3, 7, 2); g.fillRect(2, 5, 1, 1);
-        return;
-      }
-      LUMP.forEach((r, y) => { for (let x = 0; x < 12; x++) if (r[x] === '#') {
-        const up = !LUMP[y - 1] || LUMP[y - 1][x] !== '#' || r[x - 1] !== '#', dn = !LUMP[y + 1] || LUMP[y + 1][x] !== '#' || r[x + 1] !== '#';
-        g.fillStyle = up ? rgb(o.hi, 1) : dn ? rgb(o.color, 0.55) : rgb(o.color, (x * 3 + y * 5) % 7 < 2 ? 1.15 : 0.95);
-        g.fillRect(x, y + 1, 1, 1);
-      } });
-    });
-    return `<img class="px item" src="${src}" alt="">`;
+    return `<img class="px item" src="${url('item' + id, 12, 12, g => draw(g, id))}" alt="">`;
+  };
+  function draw(g, id) {
+    const it = DQ.ITEMS[id], o = DQ.ORES[it.ore];
+    if (it.ingot) {
+      g.fillStyle = rgb(o.color, 0.5); g.fillRect(1, 4, 10, 6);
+      g.fillStyle = rgb(o.color, 0.95); g.fillRect(2, 5, 8, 4);
+      g.fillStyle = rgb(o.hi, 1); g.fillRect(3, 3, 7, 2); g.fillRect(2, 5, 1, 1);
+      return;
+    }
+    LUMP.forEach((r, y) => { for (let x = 0; x < 12; x++) if (r[x] === '#') {
+      const up = !LUMP[y - 1] || LUMP[y - 1][x] !== '#' || r[x - 1] !== '#', dn = !LUMP[y + 1] || LUMP[y + 1][x] !== '#' || r[x + 1] !== '#';
+      g.fillStyle = up ? rgb(o.hi, 1) : dn ? rgb(o.color, 0.55) : rgb(o.color, (x * 3 + y * 5) % 7 < 2 ? 1.15 : 0.95);
+      g.fillRect(x, y + 1, 1, 1);
+    } });
+  }
+  const canvases = {};
+  DQ.itemCanvas = function (id) { // eyni şəkil kətan kimi: müştərinin buludcuğu üçün
+    if (!canvases[id]) { const c = canvases[id] = document.createElement('canvas'); c.width = c.height = 12; draw(c.getContext('2d'), id); }
+    return canvases[id];
   };
   // Qazıcı başlığının kiçik şəkli
   DQ.headIcon = function (tier, skin) {

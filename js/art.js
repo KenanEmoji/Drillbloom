@@ -70,7 +70,17 @@
   };
   const door = (x, y, w, h, c, dk) => { B(x - 1, y - 1, w + 2, h + 1, '#3a2418'); B(x, y, w, h, c); for (let i = 2; i < w; i += 3) B(x + i, y, 1, h, dk); B(x, y + 2, w, 1, dk); B(x + w - 2, y + (h >> 1), 1, 1, '#ffd25a'); B(x - 2, y + h, w + 4, 2, '#a59a90'); };
   const lamp = (x, y) => { lit.push([x, y + 1, 2, 2]); B(x, y, 2, 1, '#3a2418'); B(x, y + 1, 2, 2, '#ffcf6a'); };
-  const RED = ['#e8805a', '#c4513a', '#8f3328', '#5f2119'], SLATE = ['#8fa3c4', '#5f7199', '#434f73', '#2b334d'], OCHRE = ['#f0c060', '#cf9436', '#96631f', '#5f3c14'], STRAW = ['#ead08a', '#c9a552', '#94722f', '#5f481d'], MOSS = ['#93bd68', '#5f8f4a', '#406a38', '#294526'];
+  const bricks = (x, y, w, h) => {
+    B(x, y, w, h, '#b9674a');
+    for (let j = 0, r = 0; j < h; j += 3, r++) { B(x, y + j + 2, w, 1, '#93492f'); for (let i = r & 1 ? 2 : 5; i < w; i += 6) B(x + i, y + j, 1, 2, '#93492f'); }
+    for (let i = 0; i < w * h / 26; i++) B(x + Math.floor(hash2(i, x, 41) * (w - 3)), y + Math.floor(hash2(i, y, 42) * h / 3) * 3, 3, 2, i & 1 ? '#cf8060' : '#a85a3f');
+  };
+  const clock = (x, y, f) => {
+    D(x, y, 7.4, BEAM); D(x, y, 6, '#fff3d8');
+    for (let k = 0; k < 4; k++) B(x - 0.5 + Math.round(Math.cos(k * TAU / 4) * 5), y - 0.5 + Math.round(Math.sin(k * TAU / 4) * 5), 1, 1, '#c9832a');
+    for (const [q, r, w] of [[f / 48, 2.8, 1.5], [f / 12, 4.6, 1]]) L('#3a2418', w, x, y, x + Math.sin(q * TAU) * r, y - Math.cos(q * TAU) * r);
+  };
+  const RED = ['#e8805a', '#c4513a', '#8f3328', '#5f2119'], SLATE = ['#8fa3c4', '#5f7199', '#434f73', '#2b334d'], OCHRE = ['#f0c060', '#cf9436', '#96631f', '#5f3c14'], MOSS = ['#93bd68', '#5f8f4a', '#406a38', '#294526'];
   const PINE = ['#d9a06a', '#b07844', '#7d5230'], STONE = ['#c4bcb4', '#988f8c', '#655d60'], WHITE = '#f1e2c2', BEAM = '#5a3826';
 
   const Art = DQ.Art = {
@@ -129,18 +139,12 @@
       }
       D(20, 19, 3, '#e2374a');
     }),
-    // Qəsəbənin 5 evi, hərəsi öz sakininə görə: tir ev, anbarlı ev, daş qala, yel dəyirmanı, böyük malikanə.
+    // Qəsəbənin 5 evi, hərəsi öz sakininə görə: tir ev, anbarlı ev, daş qala, saatlı ev, böyük malikanə.
     // Kətan 64×88, evin oturacağı y = 86. LIT gecə yanan yerləri saxlayır
     house: i => { const was = lit; lit = LIT[i] || (LIT[i] = []); const c = art('house' + i, 64, 88, HOMES[i]); lit = was; return c; },
-    LIT, SMOKE: [[45, 32], [18, 14], null, null, [47, 26]], // bacanın ağzı
-    // yel dəyirmanının qanadları: 90 dərəcə 16 kadrda dolanır
-    sails: f => art('sails' + f, 58, 58, () => {
-      for (let k = 0; k < 4; k++) {
-        const q = (k + f / 16) * Math.PI / 2, P = (r, o) => [29 + Math.cos(q) * r - Math.sin(q) * o, 29 + Math.sin(q) * r + Math.cos(q) * o];
-        PG('#f4ead2', ...P(7, 1), ...P(26, 1), ...P(26, 7), ...P(7, 6)); L('#c9b48a', 1, ...P(13, 1), ...P(13, 6)); L('#c9b48a', 1, ...P(19, 1), ...P(19, 6)); L('#7d5230', 1.8, 29, 29, ...P(27, 0));
-      }
-      D(29, 29, 3, '#c98a2a');
-    }),
+    LIT, SMOKE: [[45, 32], [18, 14], null, [52, 28], [47, 26]], // bacanın ağzı
+    // saatlı evin siferblatı: f 0..47, dəqiqə əqrəbi hər 12 kadrda bir dövr vurur
+    clock: f => art('clock' + f, 17, 17, () => clock(8.5, 8.5, f)),
     // sakin: s 0..4, f addım 0..1
     folk: (s, f) => art('folk' + s + f, 12, 15, () => {
       const c = ['#c4513a', '#4f6fa8', '#8a7a86', '#d8a53a', '#5f8f4a'][s];
@@ -160,16 +164,6 @@
     petal: on => art('petal' + (on ? 1 : 0), 26, 17, () => { PG(on ? '#ff8a5a' : '#4b5a62', 1, 8.5, 9, 1, 19, 2, 25, 8.5, 19, 15, 9, 16); if (on) PG('#ffd08a', 3, 8.5, 10, 4, 18, 8.5, 10, 11); }),
     core: () => art('core', 20, 20, () => { D(10, 10, 9, '#ffd25a'); D(8, 8, 5, '#fff0b0'); }),
     bulb: hot => art('bulb' + (hot ? 1 : 0), 18, 18, () => { D(9, 9, 8, '#8d8690'); D(9, 9, 6, hot ? '#ff4a2a' : '#f7a03a'); D(7, 7, 2, '#ffe8c8'); }),
-    // müştəri: 0 sakit, 1 narahat, 2 əsəbi
-    face: m => art('face' + m, 40, 44, () => {
-      const c = ['#f2c9a0', '#f0a888', '#e8705a'][m], b = m * 1.6, dark = '#1a100c';
-      B(8, 34, 24, 10, '#2f86dc'); D(20, 23, 12, c); B(6, 11, 28, 4, '#f7b63c'); E(20, 11, 11, 7, '#f7b63c');
-      L('#4a2a1a', 2, 11, 19 - (m ? 1 : 0), 17, 19 + b); L('#4a2a1a', 2, 29, 19 - (m ? 1 : 0), 23, 19 + b);
-      B(13, 22, 3, 3, dark); B(24, 22, 3, 3, dark);
-      if (m < 1) L('#8a3a2a', 1.6, 16, 30, 24, 30);
-      else if (m < 2) L('#8a3a2a', 1.8, 15, 31, 20, 29, 25, 31);
-      else { E(20, 30, 5, 3.4, '#4a1414'); B(16, 28, 8, 1, '#ffffff'); }
-    }),
     // alət panelinin ikonları
     tool: id => art('tool' + id, 22, 20, () => {
       if (id === 'dynamite') {
@@ -226,12 +220,16 @@
       B(22, 71, 10, 15, '#3a2418'); D(27, 71, 5, '#3a2418'); B(23, 72, 8, 14, '#7a4a2a'); D(27, 72, 4, '#7a4a2a'); B(26, 69, 1, 17, '#54301a'); B(29, 78, 1, 1, '#ffd25a'); lamp(33, 70);
       PG('#d2ccd2', 24, 59, 30, 59, 30, 63, 27, 66, 24, 63); B(26.4, 60, 1.2, 4, '#dc4433'); // qalxan
     },
-    () => { // 3: yel dəyirmanı
-      for (let y = 34; y < 86; y++) { const w = lerp(8.5, 14, (y - 34) / 52); B(32 - w, y, w * 2, 1, WHITE); B(32 + w * 0.35, y, w * 0.65, 1, '#cdb88e'); }
-      for (const y of [48, 64]) { const w = lerp(8.5, 14, (y - 34) / 52); B(32 - w, y, w * 2, 2, BEAM); }
-      stones(17, 80, 30, 6, STONE); roof(32, 21, 33, 4, 11, STRAW, 0.6);
-      win(29, 53, 6, 7, BEAM); door(28, 71, 8, 13, '#c98a2a', '#8a5a18'); lamp(39, 70);
-      E(15, 82, 4.4, 4, '#d8c49a'); B(13, 77, 4, 2, '#8a6a3a'); E(50, 83, 4, 3.6, '#c9b07a'); // un kisələri
+    () => { // 3: saatlı ev: enli kərpic bina, pilləli fronton, ortada saat
+      stones(49, 30, 7, 24, STONE); B(48, 29, 9, 2, '#6d6466');
+      for (const [hw, y, h] of [[7, 21, 8], [13, 28, 8], [19, 35, 8], [25, 42, 44]]) { bricks(32 - hw, y, hw * 2, h); B(32 - hw - 1, y - 2, hw * 2 + 2, 2, WHITE); }
+      B(7, 60, 50, 2, WHITE); stones(6, 82, 52, 4, STONE);
+      L('#4a4048', 1.2, 32, 20, 32, 9); L('#ffd25a', 1.8, 24, 12, 38, 12); PG('#ffd25a', 37, 8, 44, 12, 37, 16); PG('#ffd25a', 20, 8.6, 25, 12, 20, 15.4); D(32, 12, 1.8, '#dc4433'); // külək oxu
+      clock(32, 38, 10);
+      win(13, 48, 8, 8, BEAM, '#3f6f8a', ['#ffd25a', '#fff0d8']); win(43, 48, 8, 8, BEAM, '#3f6f8a', ['#ffd25a', '#fff0d8']); win(28, 50, 8, 6, BEAM);
+      door(27, 69, 10, 15, '#3f6f8a', '#284a5e'); lamp(23, 69); lamp(39, 69);
+      for (let i = 0; i < 7; i++) B(22 + i * 3, 63, 3, 4, i & 1 ? '#f4ead5' : '#d8663f'); B(22, 67, 21, 1, 'rgba(0,0,0,.3)'); // qapının üstündə zolaqlı talvar
+      win(11, 69, 8, 7, BEAM, '', ['#ff6f5a', '#ffd25a']); win(45, 69, 8, 7, BEAM, '', ['#ff6f5a', '#ffd25a']);
     },
     () => { // 4: malikanə, iki fronton, eyvan
       stones(44, 28, 7, 24, STONE); B(43, 27, 9, 2, '#6d6466');
@@ -270,4 +268,5 @@
   };
 
   Art.rgb = rgb;
+  Art.pen = { art, D, E, B, PG, L, lerp, ctx: () => a };
 })(globalThis.DQ = globalThis.DQ || {});

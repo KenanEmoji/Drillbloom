@@ -145,15 +145,15 @@
       pic(Art.bulb(hot), 22, 156, 2);
     }
 
-    // Son 30 saniyədə müştəri küncdən baxır və əsəbiləşir
+    // Yerin altında olanda son 30 saniyədə müştəri küncdən baxır və əsəbiləşir
     customer(s) {
-      const left = s.order ? s.order.until - s.play : 99, m = left > 30 || left <= 0 ? -1 : left > 18 ? 0 : left > 8 ? 1 : 2, box = $('angry');
+      const left = s.order && !this.app.game.docked ? s.order.until - s.play : 99, m = left > 30 || left <= 0 ? -1 : left > 18 ? 0 : left > 8 ? 1 : 2, box = $('angry');
       if (m !== this.mood) { this.mood = m; box.hidden = m < 0; if (m >= 0) { box.dataset.mood = m; box.querySelector('p').textContent = t('mood' + m); } }
       if (m < 0) return;
       const j = m === 2 && !DQ.calm() ? Math.sin(this.time * 44) * 1.4 : 0;
       paint(box.querySelector('canvas'), 72, 74, () => {
         panel(3, 3, 66, 68, m === 2 ? '#4a1c18' : '#243740', ['#3a5660', '#c98a2a', '#ff5a3a'][m]);
-        g.save(); g.beginPath(); g.rect(5, 5, 62, 64); g.clip(); pic(Art.face(m), 36 + j, 70, 1.5, { ay: 1 }); g.restore();
+        g.save(); g.beginPath(); g.rect(5, 5, 62, 64); g.clip(); pic(Art.guestFace(s.order.who || 0, m), 36 + j, 70, 1.6, { ay: 1 }); g.restore();
         if (m === 2) for (const x of [12, 58]) for (let i = 0; i < 3; i++) H(x + Math.sin(this.time * 8 + i) * 2, 26 - ((this.time * 30 + i * 8) % 20), 4, 4, 'rgba(240,230,230,.7)');
       });
     }

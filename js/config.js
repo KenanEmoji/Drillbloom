@@ -142,6 +142,7 @@
   DQ.bite = (power, layerHard) => 0.27 * Math.pow(power / layerHard, 0.62);
 
   // Sifarişlər: müştəri filiz istəyir, bazardan baha alır, gözləmə vaxtı bitəndə gedir (saniyə)
+  DQ.GUESTS = 18; // müştəri tipləri, görünüşləri js/guests.js-dədir
   DQ.ORDER = { pay: 1.6, time: 300, wait: 60, share: [0.4, 0.2] };
   DQ.BOOST = 2.5; // xəzinədən çıxan güc, evə qayıdana qədər
 

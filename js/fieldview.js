@@ -194,7 +194,7 @@
 
   // --- qəsəbə: bazanın arxasındakı təpədə 5 ev ---
   // Evlər: x və təpənin orada hündürlüyü. Uzaqdakılar (2, 3) əvvəl çəkilir
-  const HOMES = [[103, 10], [151, 9], [76, 14], [124, 14], [47, 8]], ORDER = [2, 3, 0, 1, 4], SPAN = [54, 46, 44, 36, 60], SKY = 62;
+  const HOMES = [[103, 10], [151, 9], [76, 14], [124, 14], [47, 8]], ORDER = [2, 3, 0, 1, 4], SPAN = [54, 46, 44, 58, 60], SKY = 62;
   const RIDGE = [[0, 9], [20, 5], [38, 8], [57, 8], [66, 14], [86, 14], [93, 10], [113, 10], [115, 14], [134, 14], [141, 9], [162, 9], [178, 5], [200, 10], [226, 6], [262, 12], [300, 7]];
   const hill = x => { // evlərin altı düz, araları yumşaq yamac
     let i = 1;
@@ -238,6 +238,7 @@
     this.townT = (this.townT || 0) + dt;
     if (this.townKey === key && this.townT < 1 / 15) { show(); return; }
     this.townKey = key; dt = this.townT; this.townT = 0;
+    let face = null; // saatın siferblatı gecə də işıqlıdır
     const g = c.getContext('2d'), lights = [], n = Math.min(5, game.s.town.houses), G = greens(L), Z = this.canvas.width / this.cell / 2 + 16;
     const seen = x => Math.abs(x - this.cam.x) < Z, put = (im, x, h, foot = im.height - 1) => { const X0 = Math.round(x * K - im.width / 2), Y0 = Math.round(ch - h * K - foot); g.drawImage(im, X0, Y0); return [X0, Y0]; };
     g.clearRect(0, 0, cw, ch); g.imageSmoothingEnabled = false;
@@ -260,7 +261,8 @@
         continue;
       }
       for (const q of Art.LIT[i]) lights.push([X0 + q[0], Y0 + q[1], q[2], q[3]]);
-      if (i === 3) g.drawImage(Art.sails(calm ? 3 : Math.floor(t * 9) % 16), X0 + 32 - 29, Y0 + 34 - 29);
+      if (i === 3) face = [Art.clock(calm ? 10 : Math.floor(t * 0.8) % 48), X0 + 23.5 | 0, Y0 + 29.5 | 0];
+      if (face && i === 3) g.drawImage(...face);
       if (i === 0 || i === 4) put(Art.fence(), x + (i ? 1 : -1) * 13.4, h - 0.2);
       const s = Art.SMOKE[i];
       if (s && dt && Math.random() < dt * 2.2) this.fx.push({ x: (X0 + s[0] + 1.5) / K, y: SURF - (ch - Y0 - s[1]) / K - 0.5, vx: 1.4, vy: -4, life: 2, max: 2, size: 1, col: 'rgba(232,228,232,.42)', g: -0.6, grow: 1.8 });
@@ -272,6 +274,7 @@
     }
 
     if (dark > 0.02) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(8,12,38,${Math.min(0.9, dark * 1.05).toFixed(3)})`; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'source-over'; }
+    if (face && dark > 0.2) g.drawImage(...face);
     if (dark > 0.2 || !L.open) for (const [x, y, w, h] of lights) {
       g.fillStyle = 'rgba(255,176,90,.12)'; g.fillRect(x - 4, y - 3, w + 8, h + 6); g.fillRect(x - 2, y - 5, w + 4, h + 10);
       const m = w >> 1; g.fillStyle = '#ffd98a';

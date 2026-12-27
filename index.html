@@ -17,17 +17,19 @@
 <div id="vignette"></div>
 
 <section id="hud">
+  <div id="gauges">
   <div class="where"><b id="depth" class="n"></b><small data-t="m"></small><span id="lname"></span></div>
   <div class="gauge"><span data-i="drill" data-l="lv" role="img"></span><div class="bar"><div class="fill xp" id="xpbar"></div></div><em id="dlv"></em></div>
   <div class="gauge" id="fuelrow"><span data-i="fuel" data-l="fuel" role="img"></span><div class="bar"><div class="fill" id="fuelbar"></div></div><em id="fueltxt"></em></div>
   <div class="gauge" id="cargorow"><span data-i="load" data-l="cargo" role="img"></span><div class="bar"><div class="fill cargo" id="cargobar"></div></div><em id="cargotxt"></em></div>
   <div class="gauge"><span data-i="hull" data-l="hull" role="img"></span><div class="bar"><div class="fill hull" id="hullbar"></div></div><em id="hulltxt"></em></div>
   <div class="gauge" id="noiserow" hidden><span data-i="sound" data-l="noise" role="img"></span><div class="bar cells"><div class="fill" id="noisebar"></div></div><em id="noisetxt"></em></div>
-  <div id="want" data-l="order" hidden></div>
-  <button id="daily" aria-expanded="false"><canvas id="flower"></canvas><span></span></button>
+  </div>
+  <button id="daily" aria-expanded="false" data-l="daily"><canvas id="flower"></canvas><span></span></button>
+  <button id="want" hidden></button>
 </section>
 
-<section id="right"><b id="money" class="n"></b><div class="col"><button id="gear" data-l="settings"></button><button id="mapbtn" data-l="quota" hidden></button></div></section>
+<section id="right"><b id="money" class="n"></b><button id="gear" data-l="settings"></button></section>
 
 <div id="haul" hidden><b class="n"></b></div>
 <canvas id="deep" data-l="expeditionDepth" role="img" hidden></canvas>
@@ -38,8 +40,8 @@
 <div id="banner"></div>
 <div id="hint"></div>
 <section id="tools" hidden data-l="fieldKit">
-  <button data-act="useTool" data-id="dynamite"><span data-t="dynamite"></span><b></b></button>
-  <button data-act="useTool" data-id="pipe" aria-pressed="false"><span data-t="pipe"></span></button>
+  <button data-act="useTool" data-id="dynamite" data-l="dynamite"><b></b></button>
+  <button data-act="useTool" data-id="pipe" data-l="pipe" aria-pressed="false"></button>
 </section>
 
 <section id="choice" hidden><h2></h2><div></div></section>
@@ -61,6 +63,7 @@
 <script src="js/art.js"></script>
 <script src="js/render.js"></script>
 <script src="js/fieldview.js"></script>
+<script src="js/guests.js"></script>
 <script src="js/logo.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/music.js"></script>

@@ -144,7 +144,7 @@
       ctx.drawImage(this.low, 0, 0, cols, rows, ox * cell - left + this.sx, oy * cell - top + this.sy, cols * cell, rows * cell);
 
       this.bx = this.sx - left; this.by = this.sy - top; // xananın ekrandakı başlanğıcı
-      if (oy < SURF) { this.drawStars(game, dt); this.drawTown(game, dark, dt); this.base(game, dark); }
+      if (oy < SURF) { this.drawStars(game, dt); this.drawTown(game, dark, dt); this.base(game, dark); this.drawGuests(game, dark, dt); }
       this.drawChests(game);
       this.drawBits(game);
       this.drawMonster(game);
@@ -415,26 +415,9 @@
         for (let i = 0; i < 11; i += 2) { g.fillRect(132 + i - ox, SURF - 11 - oy, 1, 1); g.fillRect(132 + i - ox, SURF - 1 - oy, 1, 1); g.fillRect(132 - ox, SURF - 11 + i - oy, 1, 1); g.fillRect(142 - ox, SURF - 11 + i - oy, 1, 1); }
       }
 
-      // müştəri: emalatxana ilə sobanın arasında gözləyir, buludcuqda istədiyi filizlər
-      if (s.order) {
-        const hop = game.orderReady() && Math.floor(t * 5) & 1;
-        box(129, 7 + hop, 3, 1, '#f7b63c'); box(128, 6 + hop, 5, 1, '#f7b63c'); box(129, 5 + hop, 3, 2, '#f2c9a0'); box(129, 3 + hop, 3, 2, '#2f86dc');
-        box(129, 1 + hop, 1, 1, '#1d3450'); box(131, 1 + hop, 1, 1, '#1d3450'); if (hop) { box(128, 5 + hop, 1, 1, '#f2c9a0'); box(132, 5 + hop, 1, 1, '#f2c9a0'); }
-        const n = s.order.items.length, w = n * 3 + 1;
-        lamps.push(() => {
-          box(130 - w / 2, 15, w, 4, '#fff6df'); box(130, 11, 1, 1, '#fff6df');
-          s.order.items.forEach(([id], i) => { const o = ORES[DQ.ITEMS[id].ore]; box(130 - w / 2 + 1 + i * 3, 14, 2, 2, css(o.color)); box(130 - w / 2 + 1 + i * 3, 14, 1, 1, css(o.hi)); });
-        });
-      }
-
-      // quyu ağzındakı fənər
-      const blink = (t % 1.4) < 0.7;
-      box(111, 9, 1, 9, '#4a3a34');
-
       if (dark > 0.02) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(8,12,38,${(dark * 1.05).toFixed(3)})`; g.fillRect(0, 0, 92, 34); g.globalCompositeOperation = 'source-over'; }
       // işıqlar qaranlıqdan sonra çəkilir: pəncərə, fənər, ocaq
       box(125, 7.5, 2, 2.5, '#ffd98a'); box(125, 7.5, 2, 0.5, '#fff0c8'); box(114.5, 8, 1, 1.5, '#ffcf6a');
-      box(110, 11, 3, 2, blink ? '#ffcf5a' : '#8a6526');
       if (dark > 0.25) { box(69, 9, 9, 1, '#ffdf8a'); box(70, 8, 7, 3, 'rgba(255,190,90,.45)'); box(117, 8.5, 6.5, 8.5, 'rgba(255,190,90,.22)'); }
       lamps.forEach(f => f());
       this.ctx.drawImage(this.house, ox * this.cell + this.bx, oy * this.cell + this.by, 92 * this.cell, 34 * this.cell);
@@ -445,7 +428,7 @@
       };
       l.globalCompositeOperation = 'lighter';
       l.fillStyle = `rgba(255,170,70,${(dark * 0.16).toFixed(3)})`;
-      halo(121, 6, 9); halo(73, 7, 11); if (blink) halo(111, 10, 6);
+      halo(121, 6, 9); halo(73, 7, 11);
       l.globalCompositeOperation = 'source-over';
       if (dark > 0.4) for (let i = 0; i < 9; i++) { // işıldaquşlar
         const a = Math.sin(t * (0.9 + i * 0.13) + i * 2.1);
@@ -606,7 +589,11 @@
         this.burst(e.c.x, e.c.y - 4, 16, rare ? '#fff0b8' : '#9a6234', 30, 1.3, 0.8, 60);
         this.flash = 1; this.shake = Math.max(this.shake, rare ? 3.2 : e.d === 'uncommon' ? 1.8 : 1);
       }
-      else if (e.type === 'orderdone') this.burst(130, SURF - 9, 26, '#ffd25a', 26, 0.9, 0.9, 30);
+      else if (e.type === 'orderdone') {
+        const q = this.guests && this.guests.find(v => !v.gone);
+        if (q) q.paid = true;
+        this.burst(q ? q.x : DQ.GUEST_X, SURF - 9, 26, '#ffd25a', 26, 0.9, 0.9, 30);
+      }
       else if (e.type === 'promo') this.fireworks(16);
       else if (e.type === 'level' && DQ.drillTier(e.a) > DQ.drillTier(e.a - 1)) this.evolve(game, DQ.drillTier(e.a - 1));
       else if (e.type === 'level') { this.text(game.s.px, game.s.py - 9, DQ.t('e_level', e.a), '#ffd25a', true); this.burst(game.s.px, game.s.py, 26, '#ffd25a', 45, 0.9, 0.7, 0); }

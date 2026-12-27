@@ -8,7 +8,7 @@
 
   // İnsan binanın önündə dayananda açılan panel: [soldan, sağa, panel]
   DQ.DOORS = [[60, 83, 'store'], [84, 95, 'quota'], [112, 129, 'shop'], [130, 147, 'furnace']];
-  DQ.MAN = { out: 1.35, in: 0.95, speed: 30 }; // liftlə qalxma, enmə (san), gəzmə sürəti
+  DQ.MAN = { out: 1.35, in: 0.95, speed: 30, dash: 66 }; // liftlə qalxma, enmə (san), gəzmə sürəti, qazıcıya qaçış
   DQ.BOMB = { fuse: 5, price: 250, pack: 3 };
   DQ.WORM = { limit: 100, chase: 26, bite: 0.3, rest: 3.2 }; // səs həddi, təqib vaxtı, dişləmə, dişləyəndən sonra fasilə
 
@@ -100,7 +100,7 @@
   P.walk = function (ix, iy) {
     const s = this.s, m = this.man || (this.surface(), this.man);
     this.vx = this.vy = 0;
-    m.t += DT * (m.phase !== 'walk' && (this.goal || Math.hypot(ix, iy) > 0.3) ? 1.45 : 1); // tələsəndə lift də tez gedir
+    m.t += DT * (m.phase !== 'walk' && (m.quick || this.goal || Math.hypot(ix, iy) > 0.3) ? 1.45 : 1); // tələsəndə lift də tez gedir
     if (m.phase === 'out') {
       m.x = this.pose.x;
       if (m.t >= DQ.MAN.out) { m.phase = 'walk'; m.t = 0; m.x = s.px; this.emit('landed'); }
@@ -117,13 +117,13 @@
     let go = Math.abs(ix) > 0.15 && !down ? ix : 0;
     if (down || (goal && goal.enter)) {
       const d = s.px - m.x;
-      if (Math.abs(d) < 1.6) { m.phase = 'in'; m.t = 0; m.vx = 0; this.goal = null; this.emit('lift'); return; }
+      if (Math.abs(d) < 1.6) { m.phase = 'in'; m.t = 0; m.vx = 0; m.quick = !!goal; this.goal = null; this.emit('lift'); return; }
       go = clamp(d / 5, -1, 1) || 0; if (Math.abs(go) < 0.35) go = Math.sign(d) * 0.35;
     } else if (goal) {
       const d = goal.x - m.x;
       if (Math.abs(d) < 1) this.goal = null; else go = clamp(d / 5, -1, 1);
     }
-    m.vx += (go * DQ.MAN.speed - m.vx) * Math.min(1, DT * 9);
+    m.vx += (go * (goal && goal.enter ? DQ.MAN.dash : DQ.MAN.speed) - m.vx) * Math.min(1, DT * 9);
     m.x = clamp(m.x + m.vx * DT, 9, W - 9);
     if (Math.abs(m.vx) > 2) {
       m.dir = m.vx < 0 ? -1 : 1; m.rest = 0;

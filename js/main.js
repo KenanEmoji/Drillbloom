@@ -130,7 +130,7 @@
       c.addEventListener('pointerdown', e => {
         if (this.drag || (e.pointerType === 'mouse' && e.button)) return;
         if (this.stage.blocking) return;
-        this.drag = { id: e.pointerId, tap: !this.ui.tab && performance.now(), sx: e.clientX, sy: e.clientY, mouse: e.pointerType === 'mouse', x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
+        this.drag = { id: e.pointerId, tap: performance.now(), was: this.ui.tab, sx: e.clientX, sy: e.clientY, mouse: e.pointerType === 'mouse', x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
         try { c.setPointerCapture(e.pointerId); } catch (err) { /* göstərici artıq buraxılıb */ }
         if (this.ui.tab) this.ui.open(null);
       });
@@ -147,8 +147,8 @@
       c.addEventListener('pointerup', e => {
         const d = this.drag;
         up(e);
-        // Yer üstündə qısa toxunuş: insan ora gedir, qazıcıya toxunanda içinə girir
-        if (d && d.id === e.pointerId && d.tap && performance.now() - d.tap < 350 && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 12) this.game.walkTo(this.view.worldX(e.clientX));
+        // Yer üstündə qısa toxunuş: qazıcı, müştəri, bina və ya getmək istədiyi yer
+        if (d && d.id === e.pointerId && performance.now() - d.tap < 500 && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 14) this.ui.tap(e.clientX, e.clientY, d.was);
       });
       c.addEventListener('pointercancel', up);
       c.addEventListener('contextmenu', e => e.preventDefault());
@@ -166,6 +166,8 @@
         if (this.stage.blocking) return;
         const tool = /^Digit[12]$/.test(e.code) && !e.repeat && e.target.tagName !== 'INPUT' && document.querySelectorAll('#tools button')[e.code[5] - 1];
         if (tool && !document.getElementById('tools').hidden) { tool.click(); return; }
+        const man = this.game.docked && !this.paused && !this.ui.tab && !e.repeat && this.game.man; // binanın önündə yuxarı ox və ya Enter panelini açır
+        if (man && man.near && man.phase === 'walk' && (/^(ArrowUp|KeyW)$/.test(e.code) || (e.code === 'Enter' && e.target === document.body))) { this.ui.act('tab', man.near); e.preventDefault(); return; }
         if (/^Arrow|^Key[WASD]$/.test(e.code) && e.target.tagName !== 'INPUT') { this.keys[e.code] = true; e.preventDefault(); }
       });
       window.addEventListener('keyup', e => { this.keys[e.code] = false; });
@@ -216,8 +218,8 @@
         stick: this.drag && !this.drag.mouse ? this.drag : null,
         guide: g.s.fuel < g.st.fuel * 0.35 || g.cargoCount >= g.st.cargo || (g.s.tut === 2),
         // geniş ekranda baza paneli sağdadır: kamera binaları solda saxlayır
-        camSide: g.docked && window.innerWidth >= 640 && window.innerWidth > window.innerHeight ? 210 * this.view.dpr / this.view.cell : 0,
-        camShift: g.docked && window.innerHeight > window.innerWidth ? (this.ui.tab ? 36 : 12) : g.docked ? -5 : 0,
+        camSide: g.docked && this.ui.tab && window.innerWidth >= 640 && window.innerWidth > window.innerHeight ? 210 * this.view.dpr / this.view.cell : 0,
+        camShift: g.docked && window.innerHeight > window.innerWidth ? (this.ui.tab ? 36 : -16) : g.docked ? -5 : 0,
       });
       this.ui.frame(dt);
       this.stage.frame(this.paused ? 0 : dt);

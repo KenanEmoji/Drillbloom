@@ -314,6 +314,35 @@ test('soxulcandan qaçmaq olur; dişləyəndə gövdə azalır, lava onu öldür
   assert.ok(lava.bits.length >= 12, 'filizlər tökülür');
 });
 
+test('müştərilər: 18 tip təkrarsız növbə ilə gəlir, adları hər dildə var', () => {
+  const g = newGame(0), seen = [];
+  g.s.up.power = 1; g.s.known = { copper: 1, coal: 1 };
+  for (let i = 0; i < DQ.GUESTS; i++) { g.s.order = null; g.s.nextOrder = 0; g.updateOrder(); seen.push(g.s.order.who); }
+  assert.equal(new Set(seen).size, DQ.GUESTS);
+  for (const lang of Object.keys(DQ.STRINGS)) for (const w of seen) assert.ok(DQ.STRINGS[lang]['guest' + w], lang + ' ' + w);
+});
+
+test('seçilənləri satmaq kilidə, iksirə və müştərinin payına toxunmur', () => {
+  const g = newGame(0), s = g.s;
+  s.store = { copper: 30, iron: 12, coal: 9 }; s.keep = { iron: true };
+  s.order = { items: [['copper', 24]], pay: 50, until: 1e9, who: 2 };
+  const each = g.price('copper').each, sum = g.sellMany(['copper', 'iron']);
+  assert.equal(sum, Math.max(1, Math.round(6 * each)));
+  assert.deepEqual(s.store, { copper: 24, iron: 12, coal: 9 });
+  assert.equal(s.money, sum);
+});
+
+test('qazıcıya bir toxunuş uzaqdan da tez qaytarır', () => {
+  const g = newGame(0);
+  run(g, 3);
+  g.walkTo(40); run(g, 4);
+  assert.ok(g.docked && Math.abs(g.man.x - 40) < 2);
+  g.walkTo(g.s.px);
+  let n = 0;
+  while (g.docked && n < 600) { g.update({ x: 0, y: 0 }); n++; }
+  assert.ok(n < 60 * 2.4, 'qayıdış ' + (n / 60).toFixed(2) + ' san');
+});
+
 test('köhnə yaddaşdakı lent və buruq silinir, pulu qaytarılır', () => {
   const s = DQ.newState();
   s.money = 100;
