@@ -82,7 +82,6 @@
 
   P.enter = function () { // insan qazıcıya qayıdır
     this.docked = this.s.home = false;
-    this.s.rode = true; // gəzməyi və enməyi bilir, izah daha göstərilmir
     this.man = null; this.goal = null;
     this.vx = this.vy = 0; this.face = Math.PI / 2;
     this.emit('undock');

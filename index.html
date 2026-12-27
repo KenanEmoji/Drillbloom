@@ -25,7 +25,7 @@
   <div class="gauge"><span data-i="hull" data-l="hull" role="img"></span><div class="bar"><div class="fill hull" id="hullbar"></div></div><em id="hulltxt"></em></div>
   <div class="gauge" id="noiserow" hidden><span id="noiseicon" role="img"></span><div class="bar cells"><div class="fill" id="noisebar"></div></div><em id="noisetxt"></em></div>
   </div>
-  <button id="daily" aria-expanded="false" data-l="daily"><canvas id="flower"></canvas><span></span></button>
+  <button id="daily"></button>
   <button id="want" hidden></button>
 </section>
 
@@ -50,6 +50,8 @@
 
 <section id="base"><div id="sheet"></div><div id="dock"></div></section>
 <div id="modal" hidden></div>
+<i id="spot" hidden></i>
+<section id="guide" role="status" hidden></section>
 <section id="menu"><canvas id="logo" role="img" aria-label="Drillbloom"></canvas><div id="page"></div></section>
 
 <script src="js/config.js"></script>
@@ -73,6 +75,7 @@
 <script src="js/scenes.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/stage.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -142,6 +142,15 @@
     },
   ];
 
+  // Usta: öyrədici. Müştəri deyil, ona görə növbəyə düşmür
+  WHO.usta = {
+    skin: FAIR, coat: '#e07a2c', arm: '#3f6f8a', arm2: '#2c5068', glove: '#6a4428', leg: '#2c5068', boot: '#3a2418', brow: '#f2f4f8', fat: 1,
+    body(X, Y) { B(X - 1.4, 15.8 + Y, 5, 8, '#3f6f8a'); for (const q of [-4.4, 4]) B(X + q, 16 + Y, 1.6, 8, '#ffe27a'); B(X - 6, 21 + Y, 13, 1.5, '#ffe27a'); },
+    beard: (x, y) => { beard(x, y, '#e8ecf2', 2.4); stache(x, y, '#ffffff'); },
+    head(x, y) { half(x + 0.2, 8 + y, 6.6, 6.8, '#f7b63c'); half(x - 1.6, 6.4 + y, 3, 3.6, '#ffe08a'); B(x - 6.8, 6.6 + y, 14.6, 2, '#d8902a'); D(x + 3.4, 4.4 + y, 2.3, '#5a4a40'); D(x + 3.4, 4.4 + y, 1.5, '#fffbe0'); },
+    tool(x, y) { L('#8a5a34', 1.7, x - 1, y + 4, x + 1, y - 5); L('#aab6c4', 2, x - 4, y - 4.6, x + 1, y - 7, x + 6, y - 4); },
+  };
+
   // pose: walk 0..7, idle: 0 durur, 1 göz qırpır, 2..3 əl edir. mood: 0 sakit, 1 narahat, 2 əsəbi. sack: aldığını aparır
   function figure(who, pose, i, mood, sack) {
     const c = WHO[who], X = 18, go = pose === 'walk', u = i / 8, y = go ? [1, 0, 0, 0][i % 4] : 0, Y = y + 3, x = X + (go ? 1.6 : 1);

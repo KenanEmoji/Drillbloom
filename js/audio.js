@@ -224,7 +224,7 @@
         case 'rareore': this.hiss(0.3, 5200, 0.08); this.run([0, 4, 7, 11, 14], 0.35, 'triangle', 0.1, 0.07, 0, 2); break;
         case 'multiplier': this.run([0, 4, 7], 0.18, 'square', 0.06, 0.06); break;
         case 'expeditionpower': this.run([0, 7, 12], 0.26, 'triangle', 0.1, 0.08); break;
-        case 'daily': this.run([0, 2, 4, 7, 9, 12, 14], 0.28, 'triangle', 0.09, 0.08, 0.5); break;
+        case 'gift': case 'daily': this.run([0, 2, 4, 7, 9, 12, 14], 0.28, 'triangle', 0.09, 0.08, 0.5); break;
         case 'resident': for (let i = 0; i < 6; i++) this.tone(260 + (i % 2) * 60, 0.05, 'square', 0.06, 0.6, i * 0.35); break; // çəkic
         case 'ingot': this.tone(this.score.hz(4 + Math.floor(Math.random() * 3), 2), 0.18, 'sine', 0.06); break;
         case 'lift': this.tone(150, 0.8, 'triangle', 0.09, 0.6); this.hiss(0.7, 480, 0.06); break;

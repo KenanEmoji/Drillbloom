@@ -8,7 +8,7 @@
     { id: 'sell', goal: 250 },
     { id: 'chest', goal: 1 },
   ];
-  const utcDay = () => new Date().toISOString().slice(0, 10);
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }; // gün oyunçunun öz gecəyarısında dəyişir
   const dayNumber = day => Date.parse(day + 'T00:00:00Z') / 86400000;
 
   function newState() {
@@ -19,13 +19,15 @@
       store: {}, cargo: {}, keep: {}, fire: {}, // fire: sobaya atılan filiz, külçə sayı ilə
       layer: 0, maxLayer: 0, quota: {}, quotaDone: false, won: false,
       seed: (Math.random() * 0x7fffffff) | 0,
-      play: 0, fuel: 32, hull: 60, px: DQ.HOME_X, py: SURF - 9, home: true, tut: 0,
+      play: 0, fuel: 32, hull: 60, px: DQ.HOME_X, py: SURF - 9, home: true,
+      guide: 0, tips: {},                    // öyrədicinin addımı (-1: bitib) və göstərilmiş ipucları
       order: null, nextOrder: 0, known: {},  // sifariş, növbətinin vaxtı, tanınan filizlər
       boost: false, skin: '', skins: [],     // xəzinədən çıxanlar
       survey: 0, shield: 0, surge: 0, sites: {},
       effects: {}, reserve: false,
       song: '',                              // bu şaxtanın mahnısı, boşdursa qatın özününkü
       daily: { day: '', id: '', progress: 0, goal: 0, streak: 0, lastDone: '', complete: false },
+      gift: { day: '', n: 0, got: [], week: 0 }, // giriş hədiyyələri: həftənin neçə günü gəlib, hansılar alınıb
       prestige: 0,
       expedition: { active: false, depth: 0, multiplier: 1, pending: [], powers: [], buff: { power: 0, cargo: 0, armor: 0 } },
       tools: { dynamite: 3 }, noise: 0, monster: null, quiet: 0, kills: {}, // boss: səs, özü, sakitlik, qələbələr
@@ -63,7 +65,12 @@
       this.eventLeft = 0;
       this.part = 0;        // növbəti filiz parçasına qədər yığılan pay
       this.s.daily = Object.assign({ day: '', id: '', progress: 0, goal: 0, streak: 0, lastDone: '', complete: false }, this.s.daily);
-      this.syncDaily();
+      this.s.gift = Object.assign({ day: '', n: 0, got: [], week: 0 }, this.s.gift);
+      if (this.s.tut !== undefined) { // köhnə yaddaş: oynamağı bilənə öyrədici təzədən göstərilmir
+        if (this.s.tut > 4) { this.s.guide = -1; this.s.tips = { old: 1 }; }
+        delete this.s.tut; delete this.s.rode;
+      }
+      this.newDay();
       this.recalc();
       this.s.noise = Math.min(DQ.BOSS.limit - 1, this.s.noise || 0);
       this.lavaDist = 99; this.man = null; this.goal = null;
@@ -106,7 +113,7 @@
       if (this.docked && s.py > this.dockY + 2) this.docked = s.home = false;
       if (s.expedition.pending.length && !this.docked) return; // güc seçilənə qədər oyun gözləyir
       s.play += DT;
-      this.syncDaily();
+      this.newDay();
       for (const id of ['survey', 'shield', 'surge']) s[id] = Math.max(0, s[id] - DT);
       for (const id in s.effects) s.effects[id] = Math.max(0, s.effects[id] - DT);
       let ix = input.x, iy = input.y;
@@ -298,7 +305,46 @@
       }
     }
 
-    syncDaily(day = utcDay()) {
+    newDay(day = today()) { this.syncDaily(day); this.syncGift(day); }
+
+    // --- giriş hədiyyələri: hər gün biri gəlir, alınmayan yığılıb gözləyir ---
+    syncGift(day = today()) {
+      const g = this.s.gift;
+      if (g.day === day) return;
+      const back = g.day && dayNumber(day) < dayNumber(g.day);
+      g.day = day;
+      if (back) return; // cihazın saatı geri çəkilib: hədiyyə yoxdur, amma növbəti gün yenə gələcək
+      if (g.n >= DQ.GIFTS.length) { // həftə dolub: qalanı özü alınır, yenisi başlayır
+        this.takeGifts(this.giftsReady(), true);
+        g.week++; g.n = 0; g.got = [];
+      }
+      g.n++;
+    }
+    giftsReady() { return DQ.GIFTS.map((_, i) => i).filter(i => i < this.s.gift.n && !this.s.gift.got.includes(i)); }
+    // Günün içindəki: pul oyunçunun çatdığı ən dərin qata görə böyüyür, iksir həftəyə görə dəyişir
+    giftOf(i) {
+      const s = this.s, q = DQ.GIFTS[i], ores = DQ.getLayer(s.maxLayer).ores, keys = Object.keys(DQ.POTIONS);
+      const skins = q.skin ? Object.keys(DQ.SKINS).filter(k => !s.skins.includes(k)) : [];
+      const each = ores.reduce((a, o) => a + o[1] * ITEMS[o[0]].value, 0) / ores.reduce((a, o) => a + o[1], 0);
+      const v = ((q.bag || 0) + (q.skin && !skins.length ? 1 : 0)) * each * DQ.stats(s.up, s.lv, s.prestige).cargo, p = 10 ** Math.max(0, Math.floor(Math.log10(v || 1)) - 1);
+      return { money: Math.round(v / p) * p, dynamite: q.dynamite || 0, skins, potion: q.potion ? keys[Math.floor(DQ.hash2(s.gift.week, i, 909) * keys.length)] : '' };
+    }
+    takeGifts(days = this.giftsReady(), auto = false) {
+      const s = this.s, ready = this.giftsReady(), sum = { days: days.filter(i => ready.includes(i)), money: 0, dynamite: 0, potions: [], skin: '' };
+      if (!sum.days.length) return null;
+      for (const i of sum.days) {
+        const q = this.giftOf(i);
+        s.gift.got.push(i);
+        sum.money += q.money; sum.dynamite += q.dynamite;
+        if (q.potion) { const id = DQ.POTIONS[q.potion].id; s.store[id] = (s.store[id] || 0) + 1; sum.potions.push(id); }
+        if (q.skins.length) { sum.skin = q.skins[Math.floor(Math.random() * q.skins.length)]; s.skins.push(sum.skin); if (!auto) s.skin = sum.skin; }
+      }
+      s.money += sum.money; s.stats.earned += sum.money; s.tools.dynamite += sum.dynamite;
+      this.emit('gift', sum, auto);
+      return sum;
+    }
+
+    syncDaily(day = today()) {
       const d = this.s.daily;
       if (d.day === day) return;
       if (!d.lastDone || dayNumber(d.lastDone) !== dayNumber(day) - 1) d.streak = 0;
@@ -306,6 +352,7 @@
       Object.assign(d, { day, id: task.id, progress: 0, goal: task.goal, complete: false });
     }
 
+    dailyPay(streak) { return (200 + Math.min(streak, 10) * 20) * (streak % 7 ? 1 : 4); } // yeddinci ləçək: çiçək sandığı
     dailyProgress(id, amount, day) {
       this.syncDaily(day);
       const d = this.s.daily;
@@ -315,8 +362,7 @@
       d.complete = true;
       d.streak = d.lastDone && dayNumber(d.lastDone) === dayNumber(d.day) - 1 ? d.streak + 1 : 1;
       d.lastDone = d.day;
-      const week = d.streak % 7 === 0; // yeddinci ləçək: çiçək sandığı
-      const reward = (200 + Math.min(d.streak, 10) * 20) * (week ? 4 : 1);
+      const week = d.streak % 7 === 0, reward = this.dailyPay(d.streak);
       this.s.money += reward;
       this.s.stats.earned += reward;
       this.emit('daily', reward, d.streak, week);

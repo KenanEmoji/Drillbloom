@@ -10,6 +10,7 @@ require('../js/boss.js');
 require('../js/lang.js');
 require('../js/i18n.js');
 require('../js/icons.js');
+require('../js/guide.js');
 require('../js/audio.js');
 require('../js/music.js');
 const DQ = globalThis.DQ, { M, W, SURF } = DQ;
@@ -1126,4 +1127,119 @@ test('səs kanalları: hər hadisə mövcud kanala gedir və hər kanalın adı 
   const heard = new Set([...src.matchAll(/case '(\w+)'/g)].map(m => m[1]));
   for (const [e, ch] of Object.entries(DQ.SOUND_ROUTE)) { assert.ok(DQ.CHANNELS.includes(ch), ch); assert.ok(heard.has(e), e + ' adlı səs yoxdur'); }
   for (const lang of DQ.LANGS) for (const ch of DQ.CHANNELS) assert.ok(DQ.STRINGS[lang]['ch_' + ch], lang + ' ' + ch);
+});
+
+// --- giriş hədiyyələri ---
+const dayN = n => new Date(Date.UTC(2030, 0, n)).toISOString().slice(0, 10);
+const giftGame = over => { const g = newGame(0, over); g.s.gift = { day: '', n: 0, got: [], week: 0 }; g.events.length = 0; return g; };
+
+test('giriş hədiyyəsi yalnız basanda alınır, almayanda yığılır', () => {
+  const g = giftGame();
+  g.syncGift(dayN(1)); g.syncGift(dayN(1));
+  assert.deepEqual(g.giftsReady(), [0], 'gündə bir hədiyyə');
+  assert.equal(g.s.money, 0, 'özü alınmır');
+  g.syncGift(dayN(2)); g.syncGift(dayN(5)); // arada girməsə də həftə davam edir
+  assert.deepEqual(g.giftsReady(), [0, 1, 2]);
+  const bombs = g.s.tools.dynamite;
+  assert.ok(g.takeGifts([1]));
+  assert.equal(g.s.tools.dynamite, bombs + DQ.GIFTS[1].dynamite);
+  assert.deepEqual(g.giftsReady(), [0, 2]);
+  assert.equal(g.takeGifts([1]), null, 'eyni gün iki dəfə alınmır');
+  assert.equal(g.takeGifts([5]), null, 'gələcək gün alınmır');
+  const pay = g.giftOf(0).money;
+  assert.ok(pay >= DQ.upgradeCost('power', 0), 'ilk hədiyyə ilk hissəyə çatır');
+  g.takeGifts();
+  assert.equal(g.s.money, pay);
+  assert.deepEqual(g.giftsReady(), []);
+  assert.ok(Object.keys(g.s.store).some(id => DQ.ITEMS[id].potion));
+});
+
+test('həftə dolanda alınmayan hədiyyələr özü alınır və yeni həftə başlayır', () => {
+  const g = giftGame({ skins: ['ruby'] });
+  for (let n = 1; n <= 7; n++) g.syncGift(dayN(n));
+  assert.equal(g.giftsReady().length, 7);
+  g.takeGifts([0]);
+  const money = g.s.money, bombs = g.s.tools.dynamite, rest = g.giftOf(3).money + g.giftOf(6).money;
+  assert.equal(g.s.gift.week, 0, 'yeddinci gün hələ özü alınmır');
+  g.events.length = 0;
+  g.syncGift(dayN(8));
+  assert.equal(g.s.money, money + rest);
+  assert.equal(g.s.tools.dynamite, bombs + 5);
+  assert.equal(g.s.skins.length, 2);
+  assert.equal(g.s.skin, '', 'özü alınan rəng qazıcının görünüşünü dəyişmir');
+  const e = g.events.filter(q => q.type === 'gift');
+  assert.equal(e.length, 1); assert.equal(e[0].b, true); assert.deepEqual(e[0].a.days, [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([g.s.gift.week, g.s.gift.n, g.s.gift.got.length], [1, 1, 0]);
+  assert.deepEqual(g.giftsReady(), [0]);
+  // hamısı vaxtında alınıbsa, yeni həftədə artıq heç nə verilmir
+  g.takeGifts(); for (let n = 9; n <= 14; n++) { g.syncGift(dayN(n)); g.takeGifts(); }
+  const all = g.s.money; g.syncGift(dayN(15));
+  assert.equal(g.s.money, all); assert.equal(g.s.gift.week, 2);
+});
+
+test('saat geri çəkiləndə hədiyyə verilmir, amma sonrakı gün yenə gəlir', () => {
+  const g = giftGame();
+  g.syncGift(dayN(20)); g.syncGift(dayN(3));
+  assert.equal(g.s.gift.n, 1);
+  g.syncGift(dayN(4));
+  assert.equal(g.s.gift.n, 2);
+});
+
+test('hədiyyənin pulu qatla böyüyür, rənglər bitəndə yerinə pul gəlir', () => {
+  const a = giftGame(), b = giftGame({ maxLayer: 4 });
+  assert.ok(b.giftOf(0).money > a.giftOf(0).money * 10);
+  const c = giftGame({ skins: Object.keys(DQ.SKINS) });
+  assert.ok(c.giftOf(6).money > a.giftOf(6).money);
+  c.s.gift.n = 7; c.takeGifts([6]);
+  assert.equal(c.s.skins.length, Object.keys(DQ.SKINS).length);
+});
+
+// --- öyrədici ---
+test('köhnə yaddaş: oynamağı bilənə dərs təzədən başlamır, irəliləyiş qalır', () => {
+  const old = DQ.newState();
+  Object.assign(old, { tut: 5, rode: true, money: 777 }); delete old.gift;
+  const g = new DQ.Game(old);
+  assert.equal(g.s.guide, -1); assert.equal(g.s.money, 777); assert.equal(g.s.tut, undefined);
+  assert.equal(g.giftsReady().length, 1);
+  const ui = { tab: null, pick: 'power', gift: false };
+  assert.equal(DQ.guideNow(g, ui), null);
+  assert.equal(DQ.tipNow(g, ui).id, 'gift', 'köhnə oyunçuya yalnız yeni hədiyyə deyilir');
+  g.s.tips.gift = 1; g.s.quotaDone = true;
+  assert.equal(DQ.tipNow(g, ui), null);
+  assert.equal(new DQ.Game(JSON.parse(JSON.stringify(g.s))).s.guide, -1);
+  assert.equal(new DQ.Game(Object.assign(DQ.newState(), { tut: 2 })).s.guide, 0);
+});
+
+test('öyrədici: hər addım oyunçunun öz işi ilə bitir', () => {
+  const g = newGame(0), ui = { tab: null, pick: 'power', gift: false }, id = () => DQ.GUIDE[g.s.guide], text = () => (DQ.guideNow(g, ui) || {}).text;
+  g.s.gift = { day: dayN(1), n: 1, got: [], week: 0 };
+  assert.equal(DQ.guideStep(g, ui), 0); assert.equal(text(), 'g_dive');
+  board(g); DQ.guideStep(g, ui); assert.equal(id(), 'dig');
+  for (let i = 0; i < 600 && g.depth <= 3; i++) g.update(DOWN);
+  g.s.cargo = {}; DQ.guideStep(g, ui); assert.equal(id(), 'ore');
+  g.s.cargo = { copper: 12 }; DQ.guideStep(g, ui); assert.equal(text(), 'g_home');
+  g.s.cargo = {}; DQ.guideStep(g, ui); assert.equal(id(), 'ore', 'yük itibsə yenə filiz yığmaq lazımdır');
+  g.s.cargo = { copper: 12 }; DQ.guideStep(g, ui);
+  g.home('dock'); g.s.store.copper = 12; DQ.guideStep(g, ui); assert.equal(text(), 'g_sell');
+  ui.tab = 'store'; assert.equal(text(), 'g_sell2');
+  g.sellAll(); DQ.guideStep(g, ui); assert.equal(id(), 'sell', 'satış xəbəri hələ çatmayıb, dərs geri qayıtmır');
+  DQ.guideStep(g, ui, 'sold'); g.events.length = 0; assert.equal(id(), 'gift');
+  ui.tab = null; assert.equal(text(), 'g_gift'); ui.gift = true; assert.equal(text(), 'g_gift2');
+  g.takeGifts([0]); DQ.guideStep(g, ui, 'gift'); assert.equal(id(), 'shop');
+  assert.equal(DQ.guideNow(g, ui), null, 'hədiyyə pəncərəsi açıqdır, növbəti addım gözləyir');
+  ui.gift = false; assert.equal(text(), 'g_shop');
+  const money = g.s.money; g.s.money = 0; assert.equal(text(), 'g_poor'); g.s.money = money;
+  assert.ok(g.buy('power')); DQ.guideStep(g, ui, 'bought'); assert.equal(text(), 'g_quota');
+  ui.tab = 'quota'; DQ.guideStep(g, ui); assert.equal(id(), 'end'); assert.equal(text(), 'g_end');
+});
+
+test('ipucları bir dəfə və öz yerində çıxır, mətnləri 8 dildə var', () => {
+  const g = newGame(0, { guide: -1 }), ui = { tab: 'furnace', pick: 'power', gift: false };
+  assert.equal(DQ.tipNow(g, ui).id, 'furnace');
+  g.s.tips.furnace = 1; assert.equal(DQ.tipNow(g, ui), null);
+  board(g); ui.tab = null; g.s.fuel = 2;
+  assert.equal(DQ.tipNow(g, ui).id, 'fuel');
+  g.s.guide = 1; assert.equal(DQ.tipNow(g, ui), null, 'dərs gedəndə yalnız təhlükə sözə qarışır');
+  g.lavaDist = g.st.radius + 1; assert.equal(DQ.tipNow(g, ui).id, 'lava');
+  for (const lang of DQ.LANGS) for (const q of DQ.TIPS) assert.ok(DQ.STRINGS[lang]['tip_' + q.id], lang + ' ' + q.id);
 });

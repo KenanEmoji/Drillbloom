@@ -23,6 +23,7 @@
       this.seen = {};
       this.refresh = 0;
       this.pick = 'power'; this.clock = 0; this.flash = 0; // emalatxanada seçilən hissə
+      this.kit = this.kitNew = ''; this.armed = false; // Kəşfiyyat dəstində seçilən, təzə alınan və ikinci toxunuşu gözləyən
       this.sel = new Set();              // anbarda satmaq üçün seçilən yeşiklər
       this.bits = []; this.ping = 0;     // səhnədə uçan filiz, külçə, pul
       this.pour = null; this.trip = null; // basılı saxlayıb atmaq; liftlə qata getmək
@@ -36,7 +37,8 @@
       $('tools').querySelectorAll('button').forEach(b => { b.insertAdjacentHTML('afterbegin', DQ.Art.img('tool' + b.dataset.id, DQ.Art.tool(b.dataset.id))); });
       for (const id of ['tools', 'choice']) this.controls($(id));
       $('want').onclick = () => { if (app.game.docked) this.act('order'); };
-      $('daily').onclick = () => { this.bloom = !this.bloom; $('daily').setAttribute('aria-expanded', this.bloom); this.seen.daily = null; app.sound.event({ type: 'click' }); };
+      $('daily').onclick = () => { this.took = []; app.sound.event({ type: 'click' }); app.settings(true, 'gift'); };
+      $('modal').addEventListener('click', e => { if (e.target === $('modal') && app.window === 'gift') app.settings(false); }); // pəncərənin kənarına toxunanda bağlanır
       // Filizi basılı saxlayanda dalbadal atılır; barmaq qalxanda oyun saxlanılır
       $('sheet').addEventListener('pointerdown', e => {
         const b = e.target.closest('[data-act="throw"]');
@@ -105,9 +107,9 @@
       if (a === 'tab') { this.open(this.tab === id ? null : id); if (this.tab === id) this.visit(id); }
       else if (a === 'close') this.open(null);
       else if (a === 'dive') { this.open(null); g.dive(); }
-      else if (a === 'sellall') { this.coins(Object.keys(s.store).filter(k => !s.keep[k])); if (g.sellAll() && s.tut === 3) s.tut = 4; }
-      else if (a === 'sellsel') { this.coins([...this.sel]); if (g.sellMany([...this.sel]) && s.tut === 3) s.tut = 4; }
-      else if (a === 'sell10') { this.coins([id]); if (g.sell(id, false, 10) && s.tut === 3) s.tut = 4; }
+      else if (a === 'sellall') { this.coins(Object.keys(s.store).filter(k => !s.keep[k])); g.sellAll(); }
+      else if (a === 'sellsel') { this.coins([...this.sel]); g.sellMany([...this.sel]); }
+      else if (a === 'sell10') { this.coins([id]); g.sell(id, false, 10); }
       else if (a === 'clear') this.sel.clear();
       else if (a === 'crate') { // iksir tək seçilir, filizlər isə bir neçəsi birdən
         const had = this.sel.has(id);
@@ -117,7 +119,7 @@
       else if (a === 'drink') g.drink(id);
       else if (a === 'keep') { if (s.keep[id]) delete s.keep[id]; else s.keep[id] = true; }
       else if (a === 'pick') this.pick = id;
-      else if (a === 'buy') { if (g.buy(id)) { this.flash = 1; if (s.tut === 4) s.tut = 5; } }
+      else if (a === 'buy') { if (g.buy(id)) this.flash = 1; }
       else if (a === 'throw') { this.toss(id, 1); this.app.save(); return; }
       else if (a === 'throwall') { const got = g.loadAll(); for (const k in got) this.drop(k, got[k]); }
       else if (a === 'unload') g.unload(id);
@@ -126,9 +128,7 @@
       else if (a === 'useTool') {
         if (!g.useTool(id)) this.toast(t(id === 'dynamite' ? 'e_noDynamite' : 'e_noPipe'), 'warn');
       }
-      else if (a === 'buyDynamite') {
-        if (!g.buyDynamite()) this.toast(t('e_noDynamite'), 'warn');
-      }
+      else if (a === 'kit') { this.tapKit(id); return; }
       else if (a === 'buildHouse') {
         if (!g.buildHouse()) this.toast(t('e_house'), 'warn');
       }
@@ -158,13 +158,18 @@
         return;
       } else if (a === 'mixer') { this.mixer = !this.mixer; this.panel(); }
       else if (a === 'soundreset') { Object.assign(this.app.set, DQ.SOUND, { mix: null }); DQ.fixSound(this.app.set); this.app.applySettings(); this.panel(); }
+      else if (a === 'gift') { // id yoxdursa hamısını alır
+        const got = g.takeGifts(id === undefined ? undefined : [+id]);
+        this.took = got ? got.days : []; this.app.flush(); this.panel(); this.took = [];
+      }
+      else if (a === 'guide') { this.app.guide.restart(); this.app.start(); }
       else if (a === 'mainmenu') { this.app.toMenu(); return; }
       this.dock(); this.render();
       this.app.save();
     }
 
     open(tab) {
-      this.tab = tab; this.bits = []; this.pour = this.trip = null; this.sel.clear();
+      this.tab = tab; this.kit = ''; this.armed = false; this.bits = []; this.pour = this.trip = null; this.sel.clear();
       $('base').classList.toggle('open', !!tab);
       $('base').dataset.tab = tab || '';
       this.dock(); this.render();
@@ -240,18 +245,16 @@
         e.setAttribute('aria-label', o ? t('order') + ': ' + DQ.guestName(o.who || 0) : t('order'));
       });
       if (this.nudge) { this.nudge = 0; const e = $('want'); e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); } // hələ hazır deyil: kart silkələnir
-      const daily = s.daily;
-      const open = DQ.petals(daily), task = `${t('daily_' + daily.id)} · ${daily.complete ? t('dailyDone') : daily.progress + '/' + daily.goal}`;
-      this.set('daily', [task, daily.streak, open].join(), e => {
-        e.classList.toggle('open', !!this.bloom);
-        e.title = task;
-        e.lastChild.textContent = this.bloom ? [t('daily'), task, t('daily_streak', daily.streak), open === 6 && !daily.complete ? t('dailyWeek') : t('dailyLeft', open === 7 ? 7 : 7 - open)].join('\n') : '';
-        DQ.flower($('flower'), daily, this.bloom ? 116 : 38);
+      const wait = g.giftsReady().length; // hədiyyə gözləyirsə qutu və sayı, yoxsa günün çiçəyi
+      this.set('daily', [wait, s.daily.streak, DQ.petals(s.daily), DQ.lang].join(), e => {
+        e.classList.toggle('ready', wait > 0);
+        e.setAttribute('aria-label', wait ? t('giftWait', wait) : t('gifts'));
+        e.innerHTML = wait ? DQ.Art.img('present', DQ.Art.present()) + `<b>${wait}</b>` : '<canvas></canvas>';
+        if (!wait) DQ.flower(e.firstChild, s.daily, 38);
       });
 
       const fight = !boss || Object.keys(s.kills).length ? '' : boss.mode === 'wind' || boss.mode === 'dash' ? 'bossDodge' : boss.mode === 'tired' ? 'bossHit' : boss.mode === 'come' && boss.kind === 'mole' ? 'bossHush' : ''; // ilk qələbəyə qədər ipucu
-      const tut = fight || (boss ? '' : g.docked && !s.rode && (s.tut === 0 || s.tut > 4) ? 'tutWalk' : s.tut < 5 ? 'tut' + s.tut : '');
-      this.set('hint', tut + DQ.lang, e => { e.textContent = tut ? t(tut) : ''; e.hidden = !tut; });
+      this.set('hint', fight + DQ.lang, e => { e.textContent = fight ? t(fight) : ''; e.hidden = !fight; });
 
       this.leaveDoor();
       if (this.tab && g.docked) { if (this.tab === 'shop') this.doll(dt); else this.paint(dt); }
@@ -277,7 +280,7 @@
 
     signature() {
       const g = this.app.game, s = g.s, o = s.order;
-      return [this.tab, s.tut, DQ.drillTier(s.lv), s.skin, g.sellable() > 0, s.lv, Object.keys(s.store).join(), Math.floor(s.play / 45), s.maxLayer, s.layer, s.quotaDone, s.up.furnace,
+      return [this.tab, DQ.drillTier(s.lv), s.skin, g.sellable() > 0, s.lv, Object.keys(s.store).join(), Math.floor(s.play / 45), s.maxLayer, s.layer, s.quotaDone, s.up.furnace,
         this.tab === 'store' ? [...this.sel].map(id => g.spare(id) >= 10) + (o ? o.until : '') : this.tab === 'furnace' ? Object.keys(s.fire) + '/' + ORES.map(o => +(g.batches(o.id) > 0)).join('') + this.ready() : '',
         Object.keys(DQ.UPGRADES).map(id => +this.app.game.canBuy(id)).join('')].join('|');
     }
@@ -334,7 +337,6 @@
         btn('expedition', t('expedition'), g.s.expedition.active),
         btn('town', t('town'), false),
       ].join('') + '</nav>';
-      $('dock').classList.toggle('learn', g.s.tut === 3 && !this.tab); // ilk satışda Anbar ikonu yanıb-sönür
       this.sig = this.signature();
       this.live();
     }
@@ -403,8 +405,8 @@
       if (this.trip && this.trip.t >= 1) this.leave(this.trip.to);
     }
 
-    // Seçilən təkmilləşdirmə: adı, indi → sonra və bir düymə
-    upgradeBox(id) {
+    // Təkmilləşdirmənin göstəricisi: indi → sonra
+    upgradeFx(id) {
       const g = this.app.game, lv = g.s.up[id], u = DQ.UPGRADES[id], full = u.max && lv >= u.max;
       const f = {
         power: x => '×' + (x.power < 10 ? x.power.toFixed(1) : DQ.fmt(x.power)), tank: x => x.fuel, cargo: x => x.cargo,
@@ -414,7 +416,12 @@
         recycler: x => Math.round((1 - x.fuelUse) * 100) + '%', drone: x => x.cargo, blast: x => (x.blast * 2 / DQ.CPM).toFixed(1),
       }[id];
       const next = full ? '' : `<i>→</i><strong>${f(DQ.stats(Object.assign({}, g.s.up, { [id]: lv + 1 }), g.s.lv, g.s.prestige))}</strong>`;
-      return `<div class="pick">${icon(id)}<div class="grow"><b>${t('up_' + id)}</b><small>${t('up_' + id + '_d')}</small></div><div class="fx n">${f(g.st)}${next}</div></div>
+      return f(g.st) + next;
+    }
+    // Seçilən təkmilləşdirmə: adı, indi → sonra və bir düymə
+    upgradeBox(id) {
+      const g = this.app.game, lv = g.s.up[id], u = DQ.UPGRADES[id], full = u.max && lv >= u.max;
+      return `<div class="pick">${icon(id)}<div class="grow"><b>${t('up_' + id)}</b><small>${t('up_' + id + '_d')}</small></div><div class="fx n">${this.upgradeFx(id)}</div></div>
         <button class="wide buy" data-act="buy" data-id="${id}" ${full || !g.canBuy(id) ? 'disabled' : ''}>${full ? t('max')
           : `<span>${t(id === 'furnace' && !lv ? 'build' : 'upgrade')}</span><b class="n">${DQ.money(DQ.upgradeCost(id, lv))}</b>`}</button>`;
     }
@@ -426,10 +433,37 @@
         return `<button data-act="pick" data-id="${id}" class="slot${id === this.pick ? ' on' : ''}${g.canBuy(id) ? ' can' : ''}" aria-pressed="${id === this.pick}" aria-label="${t('up_' + id)}, ${lv}">
           ${icon(id)}<i>${lv}</i><span>${full ? t('max') : DQ.money(DQ.upgradeCost(id, lv))}</span></button>`;
       };
-      return `<div class="shop"><div><div class="rig"><div class="side">${LEFT.map(slot).join('')}</div><div class="bench"><canvas id="doll"></canvas></div><div class="side">${RIGHT.map(slot).join('')}</div></div>
-        <h3>${t('fieldKit')}</h3><div class="field-kit">${FIELD_KIT.map(slot).join('')}</div>
-        <button class="ammo" data-act="buyDynamite" ${g.docked && s.money >= DQ.BOMB.price ? '' : 'disabled'}>${DQ.Art.img('tooldynamite', DQ.Art.tool('dynamite'))}<span>${t('buyDynamite')}</span><i>×${s.tools.dynamite}</i></button></div>
-        <div>${this.upgradeBox(this.pick)}${this.heads()}${this.journal()}</div></div>`;
+      return `<div class="shop"><div class="rig"><div class="side">${LEFT.map(slot).join('')}</div><div class="bench"><canvas id="doll"></canvas></div><div class="side">${RIGHT.map(slot).join('')}</div></div>
+        <div>${this.upgradeBox(this.pick)}${this.fieldKit()}</div><div class="all">${this.heads()}${this.journal()}</div></div>`;
+    }
+
+    // Kəşfiyyat dəsti: birinci toxunuş seçib izah edir, ikincisi alır. İzahın yeri həmişə var ki, ikonlar barmağın altından sürüşməsin
+    kitCan(id) { const g = this.app.game; return id === 'ammo' ? g.s.money >= DQ.BOMB.price : g.canBuy(id); }
+    fieldKit() {
+      const g = this.app.game, s = g.s, bomb = DQ.Art.img('tooldynamite', DQ.Art.tool('dynamite')), id = this.kit, have = s.tools.dynamite;
+      const full = k => !!DQ.UPGRADES[k].max && s.up[k] >= DQ.UPGRADES[k].max, on = k => (id === k ? ' on' : '') + (id === k && this.armed ? ' arm' : '') + (this.kitNew === k ? ' new' : '') + (this.kitCan(k) ? ' can' : '');
+      const slot = k => `<button data-act="kit" data-id="${k}" class="slot${on(k)}" aria-pressed="${id === k}" aria-label="${t('up_' + k)}, ${s.up[k]}. ${full(k) ? t('max') : DQ.money(DQ.upgradeCost(k, s.up[k]))}">
+          ${icon(k)}<i>${s.up[k]}</i><span>${id === k && this.armed ? t('kitAgain') : full(k) ? t('max') : DQ.money(DQ.upgradeCost(k, s.up[k]))}</span></button>`;
+      const max = id && id !== 'ammo' && full(id), cost = !id || max ? '' : DQ.money(id === 'ammo' ? DQ.BOMB.price : DQ.upgradeCost(id, s.up[id]));
+      const info = !id ? `<p class="note">${t('kitHint')}</p>` : `${id === 'ammo' ? bomb : icon(id)}<div class="grow"><b>${id === 'ammo' ? t('dynamite') : t('up_' + id)}</b><small>${id === 'ammo' ? t('tip_dynamite') : t('up_' + id + '_d')}</small></div>
+          <div class="cost"><span class="fx n">${id === 'ammo' ? `${have}<i>→</i><strong>${have + DQ.BOMB.pack}</strong>` : this.upgradeFx(id)}</span><b class="${this.kitCan(id) ? '' : 'down'}">${max ? t('max') : cost}</b></div>`;
+      return `<h3>${t('fieldKit')}</h3><div class="kit-info" role="status">${info}</div><div class="field-kit">${FIELD_KIT.map(slot).join('')}</div>
+        <button class="ammo${on('ammo')}" data-act="kit" data-id="ammo" aria-pressed="${id === 'ammo'}">${bomb}<span>${id === 'ammo' && this.armed ? t('kitAgain') : t('buyDynamite')}</span><i>×${have}</i></button>`;
+    }
+    tapKit(id) {
+      const g = this.app.game, el = $('sheet'), find = () => el.querySelector(`[data-act="kit"][data-id="${id}"]`), y = find().offsetTop - el.scrollTop, held = document.activeElement === find();
+      const can = this.kitCan(id);
+      if (this.kit === id && this.armed && can) {
+        if (id === 'ammo') { g.buyDynamite(); this.app.sound.event({ type: 'bought' }); } else g.buy(id);
+        this.kitNew = id; this.armed = false; this.flash = 1;
+      } else {
+        if (this.kit === id && !can) this.toast(t(id !== 'ammo' && DQ.UPGRADES[id].max && g.s.up[id] >= DQ.UPGRADES[id].max ? 'max' : 'kitPoor'), 'warn');
+        this.kit = id; this.armed = can;
+      }
+      this.dock(); this.render(); this.kitNew = '';
+      el.scrollTop = find().offsetTop - y; // ikinci toxunuş eyni ikona düşsün
+      if (held) find().focus({ preventScroll: true });
+      this.app.save();
     }
 
     journal() {
@@ -629,11 +663,36 @@
     modal() {
       const m = $('modal'), on = this.app.paused && !this.app.menu.page;
       m.hidden = !on;
+      if (on && this.app.window === 'gift') {
+        m.innerHTML = this.giftCard();
+        DQ.flower($('flower'), this.app.game.s.daily, 58);
+        return;
+      }
       m.innerHTML = on ? `<div class="card settings-card" role="dialog" aria-label="${t('settings')}"><h2>${t('settings')}</h2>
         ${this.settingsRows()}
         ${!this.app.game.docked ? `<button id="returnhome" class="return-home" data-act="returnHome">${icon('home')}<span>${t('rescue')}</span></button>` : ''}
         <button class="wide" data-act="resume">${t('resume')}</button>
         <button class="wide flat" data-act="mainmenu">${t('mainMenu')}</button></div>` : '';
+    }
+
+    // Giriş hədiyyələri: 7 günlük taxta, altında günün tapşırığı
+    giftCard() {
+      const g = this.app.game, s = g.s, { Art } = DQ, ready = g.giftsReady(), d = s.daily, goal = d.id === 'sell' ? DQ.money : String;
+      const day = (_, i) => {
+        const q = g.giftOf(i), last = i === DQ.GIFTS.length - 1, got = s.gift.got.includes(i), can = ready.includes(i), id = q.potion && DQ.POTIONS[q.potion].id;
+        const pic = last ? Art.img('present', Art.present()) : q.money ? Art.img('coins' + (i > 2 ? 1 : 0), Art.coins(i > 2 ? 1 : 0)) : q.dynamite ? Art.img('tooldynamite', Art.tool('dynamite')) : Art.img(id, Art.potion(q.potion), 'pot');
+        const what = [q.money && DQ.money(q.money), q.dynamite && `${t('dynamite')} ×${q.dynamite}`, id && DQ.itemName(id), q.skins.length && t('c_skin')].filter(Boolean).join(', ');
+        const tag = last ? '' : q.money ? DQ.money(q.money) : q.dynamite ? '×' + q.dynamite : '×1';
+        return `<button data-act="gift" data-id="${i}" class="day${last ? ' last' : ''}${got ? ' got' : can ? ' ready' : ''}${this.took.includes(i) ? ' new' : ''}" ${can ? '' : 'disabled'} aria-label="${t('giftDay', i + 1)}: ${what}${got ? ' ✓' : ''}" title="${what}">
+          <small>${i + 1}</small>${pic}${last ? `<span>${DQ.money(q.money)}<br>+ ${itemIcon(id)}${q.skins.length ? headIcon(DQ.drillTier(s.lv), q.skins[0]) : ''}</span>` : `<b>${tag}</b>`}</button>`;
+      };
+      const pay = DQ.money(g.dailyPay(d.complete ? d.streak : d.streak + 1));
+      return `<div class="card gift-card" role="dialog" aria-label="${t('gifts')}"><header><h2>${t('gifts')}</h2><button class="x" data-act="resume" aria-label="${t('close')}">×</button></header>
+        <div class="week">${DQ.GIFTS.map(day).join('')}</div>
+        ${ready.length ? `<button class="wide" data-act="gift">${ready.length > 1 ? t('giftAll', ready.length) : t('giftTake')}</button>` : `<button class="wide flat" data-act="resume">${t('resume')}</button>`}
+        <p class="note">${ready.length ? t('giftNote') : t('giftNext')}</p>
+        <div class="quest${d.complete ? ' done' : ''}"><canvas id="flower"></canvas><div class="grow"><small>${t('dailyTask')}</small><b>${t('daily_' + d.id)}</b>
+          <div class="bar"><div class="fill" style="transform:scaleX(${d.progress / d.goal})"></div></div></div><span><b>+${pay}</b><small>${d.complete ? '✓' : goal(d.progress) + '/' + goal(d.goal)}</small></span></div></div>`;
     }
 
     // Menyuda siyahılar ayrıca səhifədə açılır, oyunda isə adi seçimdir
@@ -657,6 +716,7 @@
           <div class="split"><span>${t('dayTime')}</span><em>${t('d_' + s.day)}</em></div>
           <div class="seg">${DAYS.map(d => `<button data-act="day" data-id="${d}" class="${s.day === d ? 'on' : ''}" aria-pressed="${s.day === d}" aria-label="${t('d_' + d)}" title="${t('d_' + d)}">${icon('d_' + d)}</button>`).join('')}</div>
           ${navigator.vibrate ? flip('vibro', 'vibro', 'vibro') : ''}${flip('shake', 'shake', 'shake')}${flip('calm', 'calm', 'lessMotion')}
+          <button type="button" class="more" data-act="guide">${icon('hand')}<span>${t('guideAgain')}</span></button>
           <p class="note">${t('help')}</p>`;
       } else if (active === 'promo') {
         content = `<form class="promo"><label for="promo">${t('promo')}</label>
@@ -719,6 +779,7 @@
       else if (e.type === 'monstergone') this.toast(t('e_monstergone'), 'good');
       else if (e.type === 'resident') this.toast(t('e_resident', e.a), 'good');
       else if (e.type === 'chest' && e.d !== 'rare') this.banner(t('chest'), e.a === 'money' ? '+' + DQ.money(e.b) : e.a === 'potion' ? t('c_potion', DQ.itemName(e.b)) : t('c_' + e.a, e.b));
+      else if (e.type === 'gift' && e.b) this.toast(t('giftAuto', [e.a.money && DQ.money(e.a.money), e.a.dynamite && t('dynamite') + ' ×' + e.a.dynamite, ...e.a.potions.map(DQ.itemName), e.a.skin && t('c_skin')].filter(Boolean).join(', ')), 'good');
       else if (e.type === 'promo') { this.banner('+$' + e.a, e.b); this.app.save(); }
       else if (e.type === 'smelted' && this.tab === 'furnace' && this.ping <= 0) {
         this.ping = 0.25;

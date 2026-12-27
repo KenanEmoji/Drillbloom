@@ -144,6 +144,8 @@
   // Sifarişlər: müştəri filiz istəyir, bazardan baha alır, gözləmə vaxtı bitəndə gedir (saniyə)
   DQ.GUESTS = 18; // müştəri tipləri, görünüşləri js/guests.js-dədir
   DQ.ORDER = { pay: 1.6, time: 300, wait: 60, share: [0.4, 0.2] };
+  // Giriş hədiyyələri, 7 gün. bag: ən dərin qatın neçə çanta filizinin pulu
+  DQ.GIFTS = [{ bag: 0.3 }, { dynamite: 2 }, { potion: 1 }, { bag: 0.6 }, { dynamite: 3 }, { potion: 1 }, { bag: 1.5, potion: 1, skin: 1 }];
   DQ.BOOST = 2.5; // xəzinədən çıxan güc, evə qayıdana qədər
 
   // max: 0 = limitsiz

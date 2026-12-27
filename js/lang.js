@@ -65,7 +65,6 @@
       e_prestige: 'Prestij {0}: qazma gücü daimi +10%',
       story_soil: 'Yer üzü yalnız başlanğıcdır.', story_sand: 'Qum fırtınası köhnə tunelləri udur.', story_ice: 'Buzun altında su hələ də axır.',
       story_magma: 'Maqma bu dərinliyi diri saxlayır.', story_core: 'Kristal nüvə səni çağırır.', story_abyss: 'Aşağıda son yoxdur.',
-      tut0: 'Basıb sürüşdür və aşağı qaz', tut1: 'Filizi qır, parçalar özü sənə gələcək', tut2: 'Yük dolanda yuxarı qayıt', tut3: 'Anbara toxun və filizləri sat', tut4: 'Emalatxanada qazıcını gücləndir',
     },
     en: {
       m: 'm', lv: 'Drill level', fuel: 'Fuel', hull: 'Hull', cargo: 'Cargo',
@@ -126,7 +125,6 @@
       e_prestige: 'Prestige {0}: permanent drill power +10%',
       story_soil: 'The surface is only the beginning.', story_sand: 'Sandstorms swallow the old tunnels.', story_ice: 'Water still flows beneath the ice.',
       story_magma: 'Magma keeps this depth alive.', story_core: 'The crystal core is calling.', story_abyss: 'There is no bottom below.',
-      tut0: 'Press and drag, dig down', tut1: 'Break the ore, chunks fly to you', tut2: 'Go back up when cargo is full', tut3: 'Tap the storage and sell your ore', tut4: 'Upgrade your drill in the workshop',
     },
     tr: {
       m: 'm', lv: 'Kazma seviyesi', fuel: 'Yakıt', hull: 'Gövde', cargo: 'Yük',
@@ -187,7 +185,6 @@
       e_prestige: 'Prestij {0}: kalıcı kazma gücü +%10',
       story_soil: 'Yeryüzü yalnızca başlangıç.', story_sand: 'Kum fırtınaları eski tünelleri yutuyor.', story_ice: 'Buzun altında su hâlâ akıyor.',
       story_magma: 'Magma bu derinliği canlı tutuyor.', story_core: 'Kristal çekirdek seni çağırıyor.', story_abyss: 'Aşağıda son yok.',
-      tut0: 'Basılı tutup sürükle, aşağı kaz', tut1: 'Cevheri kır, parçalar sana gelir', tut2: 'Yük dolunca yukarı dön', tut3: 'Depoya dokun ve cevherleri sat', tut4: 'Atölyede matkabını güçlendir',
     },
     ru: {
       m: 'м', lv: 'Уровень бура', fuel: 'Топливо', hull: 'Корпус', cargo: 'Груз',
@@ -248,7 +245,6 @@
       e_prestige: 'Престиж {0}: сила бура навсегда +10%',
       story_soil: 'Поверхность — лишь начало.', story_sand: 'Песчаные бури поглощают старые туннели.', story_ice: 'Подо льдом всё ещё течёт вода.',
       story_magma: 'Магма хранит жизнь в этой глубине.', story_core: 'Кристаллическое ядро зовёт тебя.', story_abyss: 'Внизу нет конца.',
-      tut0: 'Нажми и веди, копай вниз', tut1: 'Ломай руду, куски сами прилетят', tut2: 'Груз полон? Возвращайся наверх', tut3: 'Нажми на склад и продай руду', tut4: 'Улучши бур в мастерской',
     },
     es: {
       m: 'm', lv: 'Nivel del taladro', fuel: 'Combustible', hull: 'Casco', cargo: 'Carga',
@@ -309,7 +305,6 @@
       e_prestige: 'Prestigio {0}: fuerza permanente del taladro +10%',
       story_soil: 'La superficie es solo el comienzo.', story_sand: 'Las tormentas de arena devoran túneles antiguos.', story_ice: 'El agua aún fluye bajo el hielo.',
       story_magma: 'El magma mantiene viva esta profundidad.', story_core: 'El núcleo cristalino te llama.', story_abyss: 'Abajo no hay final.',
-      tut0: 'Mantén pulsado, arrastra y excava', tut1: 'Rompe el mineral, los trozos vienen a ti', tut2: 'Vuelve arriba con la carga llena', tut3: 'Toca el almacén y vende el mineral', tut4: 'Mejora tu taladro en el taller',
     },
     de: {
       m: 'm', lv: 'Bohrer-Stufe', fuel: 'Treibstoff', hull: 'Hülle', cargo: 'Fracht',
@@ -370,7 +365,6 @@
       e_prestige: 'Prestige {0}: dauerhaft +10 % Bohrkraft',
       story_soil: 'Die Oberfläche ist erst der Anfang.', story_sand: 'Sandstürme verschlingen alte Tunnel.', story_ice: 'Unter dem Eis fließt noch Wasser.',
       story_magma: 'Magma hält diese Tiefe am Leben.', story_core: 'Der Kristallkern ruft dich.', story_abyss: 'Dort unten gibt es kein Ende.',
-      tut0: 'Drücken, ziehen und nach unten graben', tut1: 'Brich das Erz, die Brocken fliegen zu dir', tut2: 'Fracht voll? Fahr nach oben', tut3: 'Tippe auf das Lager und verkaufe dein Erz', tut4: 'Verbessere deinen Bohrer in der Werkstatt',
     },
     fr: {
       m: 'm', lv: 'Niveau de foreuse', fuel: 'Carburant', hull: 'Coque', cargo: 'Cargaison',
@@ -431,7 +425,6 @@
       e_prestige: 'Prestige {0} : puissance permanente +10 %',
       story_soil: 'La surface n’est qu’un début.', story_sand: 'Les tempêtes de sable engloutissent les vieux tunnels.', story_ice: 'L’eau coule encore sous la glace.',
       story_magma: 'Le magma garde cette profondeur en vie.', story_core: 'Le noyau cristallin t’appelle.', story_abyss: 'Il n’y a pas de fond.',
-      tut0: 'Appuie, glisse et creuse vers le bas', tut1: 'Casse le minerai, les morceaux viennent à toi', tut2: 'Remonte quand la cargaison est pleine', tut3: 'Touche l’entrepôt et vends ton minerai', tut4: 'Améliore ta foreuse à l’atelier',
     },
     pt: {
       m: 'm', lv: 'Nível da broca', fuel: 'Combustível', hull: 'Casco', cargo: 'Carga',
@@ -492,7 +485,6 @@
       e_prestige: 'Prestígio {0}: poder permanente da broca +10%',
       story_soil: 'A superfície é só o começo.', story_sand: 'Tempestades de areia engolem túneis antigos.', story_ice: 'A água ainda corre sob o gelo.',
       story_magma: 'O magma mantém esta profundidade viva.', story_core: 'O núcleo de cristal está chamando.', story_abyss: 'Lá embaixo não há fim.',
-      tut0: 'Pressione, arraste e cave para baixo', tut1: 'Quebre o minério, os pedaços vêm até você', tut2: 'Volte quando a carga encher', tut3: 'Toque no armazém e venda o minério', tut4: 'Melhore sua broca na oficina',
     },
   };
   const GAMEPLAY_TEXT = {
@@ -649,7 +641,6 @@
       wokeUp: 'OYANDI!', noise: 'Qazma səsi', lavaHeat: 'Lava yaxındır',
       rare: 'NADİR!', mood0: 'Gözləyirəm...', mood1: 'Bəs filiz hanı?', mood2: 'Gedirəm ha!', levelN: 'Səviyyə {0}', bpNew: 'Yeni hissə açıldı', bpPetals: '{0} bıçaq',
       bpHeat: 'qızma', prestigeN: 'Prestij {0}', prestigePower: 'Qazma gücü +{0}%, daimi', dailyLeft: 'Sandığa {0} gün qalıb', dailyWeek: '7-ci gün: pul ×4 və iksir!',
-       tutWalk: 'Sağa-sola gəz. Qazıcıya minmək üçün aşağıda ortadakı düyməyə bas',
     },
     en: {
       pipe: 'Hose', e_noPipe: 'No water nearby for the hose.', e_hoselost: 'The hose lost its water.', e_dead: 'The drill broke apart, cargo lost', up_blast: 'Dynamite',
@@ -658,7 +649,6 @@
       lavaHeat: 'Lava is close', rare: 'RARE!', mood0: 'I’m waiting...', mood1: 'Where is my ore?', mood2: 'I’m leaving!', levelN: 'Level {0}',
       bpNew: 'New part unlocked', bpPetals: '{0} blades', bpHeat: 'heating', prestigeN: 'Prestige {0}', prestigePower: 'Drilling power +{0}%, permanent',
       dailyLeft: '{0} days until the chest', dailyWeek: 'Day 7: money ×4 and a potion!',
-      tutWalk: 'Walk left and right. To get in the drill, press the middle button below',
     },
     tr: {
       pipe: 'Hortum', e_noPipe: 'Yakında su yok, hortum çalışmaz.', e_hoselost: 'Hortum sudan çıktı.', e_dead: 'Matkap parçalandı, yük kayboldu', up_blast: 'Dinamit',
@@ -666,7 +656,6 @@
       wokeUp: 'UYANDI!', noise: 'Kazma sesi', lavaHeat: 'Lav yakın',
       rare: 'NADİR!', mood0: 'Bekliyorum...', mood1: 'Cevherim nerede?', mood2: 'Gidiyorum bak!', levelN: 'Seviye {0}', bpNew: 'Yeni parça açıldı', bpPetals: '{0} bıçak',
       bpHeat: 'ısınma', prestigeN: 'Prestij {0}', prestigePower: 'Delme gücü +{0}%, kalıcı', dailyLeft: 'Sandığa {0} gün kaldı', dailyWeek: '7. gün: para ×4 ve iksir!',
-       tutWalk: 'Sağa sola yürü. Matkaba binmek için aşağıdaki orta düğmeye bas',
     },
     ru: {
       pipe: 'Шланг', e_noPipe: 'Рядом нет воды для шланга.', e_hoselost: 'Шланг потерял воду.', e_dead: 'Бур разрушен, груз потерян', up_blast: 'Динамит',
@@ -674,7 +663,7 @@
       wokeUp: 'БОСС ПРОСНУЛСЯ!', noise: 'Шум бурения', lavaHeat: 'Лава рядом',
       rare: 'РЕДКОСТЬ!', mood0: 'Я жду...', mood1: 'А где моя руда?', mood2: 'Я ухожу!', levelN: 'Уровень {0}', bpNew: 'Открыта новая деталь', bpPetals: 'Лезвий: {0}',
       bpHeat: 'нагрев', prestigeN: 'Престиж {0}', prestigePower: 'Сила бурения +{0}%, навсегда', dailyLeft: 'До сундука дней: {0}',
-      dailyWeek: 'День 7: деньги ×4 и зелье!', tutWalk: 'Ходи влево и вправо. Чтобы сесть в бур, нажми среднюю кнопку внизу',
+      dailyWeek: 'День 7: деньги ×4 и зелье!',
     },
     es: {
       pipe: 'Manguera', e_noPipe: 'No hay agua cerca para la manguera.', e_hoselost: 'La manguera se quedó sin agua.', e_dead: 'El taladro se destruyó, carga perdida',
@@ -682,7 +671,7 @@
       wokeUp: '¡DESPERTÓ!', noise: 'Ruido de excavación', lavaHeat: 'Lava cerca', rare: '¡RARO!',
       mood0: 'Estoy esperando...', mood1: '¿Y mi mineral?', mood2: '¡Que me voy!', levelN: 'Nivel {0}', bpNew: 'Nueva pieza desbloqueada', bpPetals: '{0} cuchillas',
       bpHeat: 'calor', prestigeN: 'Prestigio {0}', prestigePower: 'Potencia de perforación +{0}%, permanente', dailyLeft: '{0} días para el cofre',
-      dailyWeek: 'Día 7: ¡dinero ×4 y una poción!', tutWalk: 'Camina a los lados. Para subir al taladro, pulsa el botón central de abajo',
+      dailyWeek: 'Día 7: ¡dinero ×4 y una poción!',
     },
     de: {
       pipe: 'Schlauch', e_noPipe: 'Kein Wasser für den Schlauch in der Nähe.', e_hoselost: 'Der Schlauch hat kein Wasser mehr.',
@@ -691,7 +680,6 @@
       mood0: 'Ich warte...', mood1: 'Wo bleibt mein Erz?', mood2: 'Ich gehe gleich!', levelN: 'Stufe {0}', bpNew: 'Neues Teil freigeschaltet', bpPetals: '{0} Klingen',
       bpHeat: 'Hitze', prestigeN: 'Prestige {0}', prestigePower: 'Bohrkraft +{0}%, dauerhaft', dailyLeft: 'Noch {0} Tage bis zur Truhe',
       dailyWeek: 'Tag 7: Geld ×4 und ein Trank!',
-      tutWalk: 'Lauf nach links und rechts. Zum Einsteigen drück unten den mittleren Knopf',
     },
     fr: {
       pipe: 'Tuyau', e_noPipe: 'Pas d’eau à proximité pour le tuyau.', e_hoselost: 'Le tuyau n’a plus d’eau.', e_dead: 'La foreuse est détruite, cargaison perdue',
@@ -700,7 +688,6 @@
       mood0: 'J’attends...', mood1: 'Où est mon minerai ?', mood2: 'Je m’en vais !', levelN: 'Niveau {0}', bpNew: 'Nouvelle pièce débloquée', bpPetals: '{0} lames',
       bpHeat: 'chauffe', prestigeN: 'Prestige {0}', prestigePower: 'Puissance de forage +{0}%, permanent', dailyLeft: 'Coffre dans {0} jours',
       dailyWeek: 'Jour 7 : argent ×4 et une potion !',
-      tutWalk: 'Marche à gauche et à droite. Pour monter dans la foreuse, appuie sur le bouton du milieu en bas',
     },
     pt: {
       pipe: 'Mangueira', e_noPipe: 'Não há água por perto para a mangueira.', e_hoselost: 'A mangueira ficou sem água.', e_dead: 'A broca foi destruída, carga perdida',
@@ -708,18 +695,18 @@
       wokeUp: 'ACORDOU!', noise: 'Ruído de escavação', lavaHeat: 'Lava por perto', rare: 'RARO!',
       mood0: 'Estou esperando...', mood1: 'Cadê meu minério?', mood2: 'Estou indo embora!', levelN: 'Nível {0}', bpNew: 'Nova peça desbloqueada', bpPetals: '{0} lâminas',
       bpHeat: 'calor', prestigeN: 'Prestígio {0}', prestigePower: 'Poder de perfuração +{0}%, permanente', dailyLeft: '{0} dias até o baú',
-      dailyWeek: 'Dia 7: dinheiro ×4 e uma poção!', tutWalk: 'Ande para os lados. Para entrar na broca, toque no botão do meio, embaixo',
+      dailyWeek: 'Dia 7: dinheiro ×4 e uma poção!',
     },
   };
   const TOUCH_TEXT = {
-    az: { toDrill: 'Qazıcıya qayıt', sellPicked: 'Seçilənləri sat', picked: '{0} yeşik seçildi', clear: 'Seçimi ləğv et' },
-    en: { toDrill: 'Back to the drill', sellPicked: 'Sell selected', picked: '{0} crates selected', clear: 'Clear selection' },
-    tr: { toDrill: 'Matkaba dön', sellPicked: 'Seçilenleri sat', picked: '{0} sandık seçildi', clear: 'Seçimi kaldır' },
-    ru: { toDrill: 'Вернуться к буру', sellPicked: 'Продать выбранное', picked: 'Выбрано ящиков: {0}', clear: 'Снять выбор' },
-    es: { toDrill: 'Volver al taladro', sellPicked: 'Vender selección', picked: 'Cajas elegidas: {0}', clear: 'Quitar selección' },
-    de: { toDrill: 'Zurück zum Bohrer', sellPicked: 'Auswahl verkaufen', picked: '{0} Kisten gewählt', clear: 'Auswahl aufheben' },
-    fr: { toDrill: 'Retour à la foreuse', sellPicked: 'Vendre la sélection', picked: 'Caisses choisies : {0}', clear: 'Tout désélectionner' },
-    pt: { toDrill: 'Voltar à broca', sellPicked: 'Vender seleção', picked: 'Caixas escolhidas: {0}', clear: 'Limpar seleção' },
+    az: { kitHint: 'Almaq üçün üstünə 2 dəfə bas.', kitAgain: 'Yenə bas', kitPoor: 'Pul çatmır', toDrill: 'Qazıcıya qayıt', sellPicked: 'Seçilənləri sat', picked: '{0} yeşik seçildi', clear: 'Seçimi ləğv et' },
+    en: { kitHint: 'Tap an item twice to buy it.', kitAgain: 'Again', kitPoor: 'Not enough money', toDrill: 'Back to the drill', sellPicked: 'Sell selected', picked: '{0} crates selected', clear: 'Clear selection' },
+    tr: { kitHint: 'Almak için üstüne 2 kez bas.', kitAgain: 'Tekrar', kitPoor: 'Para yetmiyor', toDrill: 'Matkaba dön', sellPicked: 'Seçilenleri sat', picked: '{0} sandık seçildi', clear: 'Seçimi kaldır' },
+    ru: { kitHint: 'Чтобы купить, нажми 2 раза.', kitAgain: 'Ещё раз', kitPoor: 'Не хватает денег', toDrill: 'Вернуться к буру', sellPicked: 'Продать выбранное', picked: 'Выбрано ящиков: {0}', clear: 'Снять выбор' },
+    es: { kitHint: 'Toca 2 veces para comprar.', kitAgain: 'Otra vez', kitPoor: 'Falta dinero', toDrill: 'Volver al taladro', sellPicked: 'Vender selección', picked: 'Cajas elegidas: {0}', clear: 'Quitar selección' },
+    de: { kitHint: 'Zum Kaufen 2-mal tippen.', kitAgain: 'Nochmal', kitPoor: 'Zu wenig Geld', toDrill: 'Zurück zum Bohrer', sellPicked: 'Auswahl verkaufen', picked: '{0} Kisten gewählt', clear: 'Auswahl aufheben' },
+    fr: { kitHint: 'Touche 2 fois pour acheter.', kitAgain: 'Encore', kitPoor: 'Pas assez d’argent', toDrill: 'Retour à la foreuse', sellPicked: 'Vendre la sélection', picked: 'Caisses choisies : {0}', clear: 'Tout désélectionner' },
+    pt: { kitHint: 'Toque 2 vezes para comprar.', kitAgain: 'De novo', kitPoor: 'Falta dinheiro', toDrill: 'Voltar à broca', sellPicked: 'Vender seleção', picked: 'Caixas escolhidas: {0}', clear: 'Limpar seleção' },
   };
   // Bosslar: adları və ilk döyüşdəki ipucları
   const BOSS_TEXT = {
@@ -798,6 +785,113 @@
       ch_drill: 'Broca', ch_fx: 'Efeitos', ch_boss: 'Chefe', ch_nature: 'Natureza', ch_alert: 'Avisos',
     },
   };
+  // Giriş hədiyyələri və öyrədici: g_ addımlar, tip_ bir dəfəlik ipucları
+  const GUIDE_TEXT = {
+    az: {
+      gifts: 'Giriş hədiyyələri', giftDay: 'Gün {0}', giftWait: 'Gözləyən hədiyyə: {0}', giftTake: 'Hədiyyəni al', giftAll: 'Hamısını al: {0}', giftNext: 'Növbəti hədiyyə sabah gələcək.',
+      giftNote: 'Almasan, yığılıb gözləyir. Həftə dolanda qalanı özü alınır.', giftAuto: 'Keçən həftənin hədiyyələri alındı: {0}', dailyTask: 'Günün tapşırığı', guideAgain: 'Öyrədicini başa al',
+      g_dive: 'Salam, mən Ustayam! Qazıcıya minmək üçün ortadakı düyməyə bas.', g_dig: 'Ekrana bas və barmağını aşağı sürüşdür. Qazıcı o tərəfə qazır.', g_keys: 'Klaviaturada WASD və ya oxlar.',
+      g_ore: 'Rəngli filizləri qır. Parçalar özü sənə gəlir və yükə yığılır.', g_home: 'Bəsdir, yuxarı qayıt! Yanacaq bitməmiş səthə çıx.', g_sell: 'Filizlər anbardadır. Anbara toxun.', g_sell2: 'İndi hamısını sat.',
+      g_gift: 'Sənə hədiyyə gəlib! Qutuya toxun.', g_gift2: 'Günün üstünə bas və hədiyyəni al. Hər gün yenisi gəlir.', g_shop: 'Pulun var! Emalatxanaya toxun.', g_shop2: 'Hissə seç və qazıcını gücləndir.',
+      g_poor: 'Pul çatmır. Bir az da qaz, sat və qayıt.', g_quota: 'Kvotaya toxun. Bu siyahını doldursan, növbəti qat açılır.', g_end: 'Əla, hər şeyi bildin! Yeni şey çıxanda yenə deyəcəyəm.',
+      g_good: 'Əla!', g_skip: 'Keç', g_off: 'Yaxşı! Məni yenə çağırmaq üçün: Ayarlar, Oyun.',
+      tip_gift: 'Hər gün giriş hədiyyəsi var. Qutuya toxun və al.', tip_layer: 'Kvota doldu! Buradan növbəti qata en.', tip_order: 'Müştəri gəldi. İstədiyi filizləri yığ, sonra kartına toxun: baha alır.',
+      tip_furnace: '4 filiz və 1 kömür bir külçə olur, külçə isə daha bahadır. Filizə toxun, sobaya düşsün.', tip_expedition: 'Nə qədər dərinə ensən, qazanc o qədər artır. Amma qazıcı dağılsa, hamısı itir.',
+      tip_town: 'Ev tik: hər yeni sakin sənə daimi güc verir.', tip_lava: 'Lava yaxındır! Gövdəni əridir, uzaqlaş.', tip_fuel: 'Yanacaq azalır. Bitməmiş yuxarı qayıt.', tip_full: 'Yük doldu. Yuxarı qayıt və sat.',
+      tip_noise: 'Çox səs bossu oyadır. Bir az dayan, səs düşsün.', tip_dynamite: 'Dinamit bərk daşı partladır. Qoy və tez uzaqlaş!',
+    },
+    en: {
+      gifts: 'Login gifts', giftDay: 'Day {0}', giftWait: 'Gifts waiting: {0}', giftTake: 'Take the gift', giftAll: 'Take all: {0}', giftNext: 'The next gift comes tomorrow.',
+      giftNote: 'Untaken gifts pile up and wait. When the week is over, the rest is collected for you.', giftAuto: 'Last week’s gifts collected: {0}', dailyTask: 'Task of the day', guideAgain: 'Replay the tutorial',
+      g_dive: 'Hi, I’m the Foreman! Press the middle button to get in the drill.', g_dig: 'Press the screen and drag down. The drill digs that way.', g_keys: 'On a keyboard: WASD or arrows.',
+      g_ore: 'Break the colourful ore. The chunks fly to you and fill the cargo.', g_home: 'That’s enough, go back up! Reach the surface before the fuel runs out.', g_sell: 'Your ore is in the storage. Tap it.', g_sell2: 'Now sell all of it.',
+      g_gift: 'A gift is here for you! Tap the box.', g_gift2: 'Tap the day to take its gift. A new one comes every day.', g_shop: 'You have money! Tap the workshop.', g_shop2: 'Pick a part and upgrade your drill.',
+      g_poor: 'Not enough money. Dig a bit more, sell and come back.', g_quota: 'Tap the quota. Fill this list and the next layer opens.', g_end: 'Great, you know it all! I’ll speak up when something new appears.',
+      g_good: 'Great!', g_skip: 'Skip', g_off: 'All right! To call me again: Settings, Game.',
+      tip_gift: 'There is a login gift every day. Tap the box to take it.', tip_layer: 'Quota complete! Go down to the next layer from here.', tip_order: 'A customer is here. Collect the ore they want, then tap their card: they pay well.',
+      tip_furnace: '4 ore and 1 coal make an ingot, and ingots sell for more. Tap an ore to drop it in the furnace.', tip_expedition: 'The deeper you go, the more you earn. But if the drill breaks, you lose it all.',
+      tip_town: 'Build houses: every new resident gives you a permanent power.', tip_lava: 'Lava is close! It melts your hull, get away.', tip_fuel: 'Fuel is low. Go up before it runs out.', tip_full: 'Cargo is full. Go up and sell.',
+      tip_noise: 'Too much noise wakes the boss. Stop for a moment and let it fade.', tip_dynamite: 'Dynamite blows up hard rock. Drop it and get away fast!',
+    },
+    tr: {
+      gifts: 'Giriş hediyeleri', giftDay: 'Gün {0}', giftWait: 'Bekleyen hediye: {0}', giftTake: 'Hediyeyi al', giftAll: 'Hepsini al: {0}', giftNext: 'Sıradaki hediye yarın gelecek.',
+      giftNote: 'Almazsan birikip bekler. Hafta dolunca kalanı kendiliğinden alınır.', giftAuto: 'Geçen haftanın hediyeleri alındı: {0}', dailyTask: 'Günün görevi', guideAgain: 'Öğreticiyi baştan başlat',
+      g_dive: 'Selam, ben Usta! Matkaba binmek için ortadaki düğmeye bas.', g_dig: 'Ekrana bas ve parmağını aşağı kaydır. Matkap o yöne kazar.', g_keys: 'Klavyede WASD veya oklar.',
+      g_ore: 'Renkli cevherleri kır. Parçalar sana gelir ve yüke dolar.', g_home: 'Bu kadar yeter, yukarı dön! Yakıt bitmeden yüzeye çık.', g_sell: 'Cevherler depoda. Depoya dokun.', g_sell2: 'Şimdi hepsini sat.',
+      g_gift: 'Sana hediye geldi! Kutuya dokun.', g_gift2: 'Günün üstüne bas ve hediyeni al. Her gün yenisi gelir.', g_shop: 'Paran var! Atölyeye dokun.', g_shop2: 'Bir parça seç ve matkabını güçlendir.',
+      g_poor: 'Para yetmiyor. Biraz daha kaz, sat ve geri gel.', g_quota: 'Kotaya dokun. Bu listeyi doldurursan sonraki katman açılır.', g_end: 'Harika, her şeyi öğrendin! Yeni bir şey çıkınca yine söylerim.',
+      g_good: 'Harika!', g_skip: 'Geç', g_off: 'Tamam! Beni yine çağırmak için: Ayarlar, Oyun.',
+      tip_gift: 'Her gün giriş hediyesi var. Kutuya dokun ve al.', tip_layer: 'Kota doldu! Buradan sonraki katmana in.', tip_order: 'Müşteri geldi. İstediği cevherleri topla, sonra kartına dokun: iyi öder.',
+      tip_furnace: '4 cevher ve 1 kömür bir külçe olur, külçe daha pahalıdır. Cevhere dokun, fırına düşsün.', tip_expedition: 'Ne kadar derine inersen kazanç o kadar artar. Ama matkap parçalanırsa hepsi gider.',
+      tip_town: 'Ev yap: her yeni sakin sana kalıcı güç verir.', tip_lava: 'Lav yakın! Gövdeyi eritir, uzaklaş.', tip_fuel: 'Yakıt azalıyor. Bitmeden yukarı dön.', tip_full: 'Yük doldu. Yukarı dön ve sat.',
+      tip_noise: 'Çok ses bossu uyandırır. Biraz dur, ses azalsın.', tip_dynamite: 'Dinamit sert taşı patlatır. Bırak ve hemen uzaklaş!',
+    },
+    ru: {
+      gifts: 'Подарки за вход', giftDay: 'День {0}', giftWait: 'Ждут подарки: {0}', giftTake: 'Забрать подарок', giftAll: 'Забрать все: {0}', giftNext: 'Следующий подарок придёт завтра.',
+      giftNote: 'Незабранные подарки копятся. Когда неделя закончится, остаток заберётся сам.', giftAuto: 'Подарки прошлой недели получены: {0}', dailyTask: 'Задание дня', guideAgain: 'Пройти обучение снова',
+      g_dive: 'Привет, я Мастер! Чтобы сесть в бур, нажми среднюю кнопку.', g_dig: 'Нажми на экран и веди вниз. Бур копает в ту сторону.', g_keys: 'На клавиатуре: WASD или стрелки.',
+      g_ore: 'Ломай цветную руду. Куски сами летят к тебе и заполняют груз.', g_home: 'Хватит, возвращайся наверх! Успей, пока есть топливо.', g_sell: 'Руда лежит на складе. Нажми на склад.', g_sell2: 'Теперь продай всё.',
+      g_gift: 'Тебе пришёл подарок! Нажми на коробку.', g_gift2: 'Нажми на день и забери подарок. Каждый день приходит новый.', g_shop: 'Деньги есть! Нажми на мастерскую.', g_shop2: 'Выбери деталь и улучши бур.',
+      g_poor: 'Денег не хватает. Накопай ещё, продай и возвращайся.', g_quota: 'Нажми на квоту. Заполнишь этот список, и откроется следующий слой.', g_end: 'Отлично, теперь ты всё умеешь! Появится новое, я подскажу.',
+      g_good: 'Отлично!', g_skip: 'Пропуск', g_off: 'Хорошо! Позвать меня снова: Настройки, Игра.',
+      tip_gift: 'Каждый день есть подарок за вход. Нажми на коробку и забери.', tip_layer: 'Квота выполнена! Отсюда спускайся на следующий слой.', tip_order: 'Пришёл клиент. Собери нужную руду и нажми на его карточку: он платит дороже.',
+      tip_furnace: '4 руды и 1 уголь дают слиток, а он стоит дороже. Нажми на руду, и она упадёт в печь.', tip_expedition: 'Чем глубже, тем больше денег. Но если бур сломается, потеряешь всё.',
+      tip_town: 'Строй дома: каждый новый житель даёт постоянную силу.', tip_lava: 'Лава рядом! Она плавит корпус, уходи.', tip_fuel: 'Топливо кончается. Поднимайся наверх.', tip_full: 'Груз полон. Поднимайся и продавай.',
+      tip_noise: 'Сильный шум будит босса. Замри ненадолго, пусть стихнет.', tip_dynamite: 'Динамит взрывает твёрдый камень. Бросай и быстро уходи!',
+    },
+    es: {
+      gifts: 'Regalos diarios', giftDay: 'Día {0}', giftWait: 'Regalos en espera: {0}', giftTake: 'Coger el regalo', giftAll: 'Coger todo: {0}', giftNext: 'El próximo regalo llega mañana.',
+      giftNote: 'Si no los coges, se acumulan. Al acabar la semana, el resto se cobra solo.', giftAuto: 'Regalos de la semana pasada cobrados: {0}', dailyTask: 'Tarea del día', guideAgain: 'Repetir el tutorial',
+      g_dive: '¡Hola, soy el Maestro! Pulsa el botón central para subir al taladro.', g_dig: 'Pulsa la pantalla y arrastra hacia abajo. El taladro excava hacia ahí.', g_keys: 'Con teclado: WASD o flechas.',
+      g_ore: 'Rompe el mineral de colores. Los trozos vienen a ti y llenan la carga.', g_home: '¡Ya basta, vuelve arriba! Llega antes de quedarte sin combustible.', g_sell: 'El mineral está en el almacén. Tócalo.', g_sell2: 'Ahora véndelo todo.',
+      g_gift: '¡Tienes un regalo! Toca la caja.', g_gift2: 'Toca el día y coge su regalo. Cada día llega uno nuevo.', g_shop: '¡Ya tienes dinero! Toca el taller.', g_shop2: 'Elige una pieza y mejora tu taladro.',
+      g_poor: 'Falta dinero. Excava un poco más, vende y vuelve.', g_quota: 'Toca la cuota. Si completas esta lista, se abre la siguiente capa.', g_end: '¡Genial, ya lo sabes todo! Te avisaré cuando salga algo nuevo.',
+      g_good: '¡Genial!', g_skip: 'Saltar', g_off: '¡Vale! Para llamarme otra vez: Ajustes, Juego.',
+      tip_gift: 'Cada día hay un regalo por entrar. Toca la caja y cógelo.', tip_layer: '¡Cuota completa! Baja desde aquí a la siguiente capa.', tip_order: 'Ha llegado un cliente. Reúne el mineral que pide y toca su tarjeta: paga bien.',
+      tip_furnace: '4 minerales y 1 carbón hacen un lingote, que vale más. Toca un mineral para echarlo al horno.', tip_expedition: 'Cuanto más bajes, más ganas. Pero si el taladro se rompe, lo pierdes todo.',
+      tip_town: 'Construye casas: cada vecino nuevo te da un poder permanente.', tip_lava: '¡Lava cerca! Derrite el casco, aléjate.', tip_fuel: 'Queda poco combustible. Sube antes de que se acabe.', tip_full: 'Carga llena. Sube y vende.',
+      tip_noise: 'Mucho ruido despierta al jefe. Para un momento y deja que baje.', tip_dynamite: 'La dinamita revienta la roca dura. ¡Suéltala y aléjate rápido!',
+    },
+    de: {
+      gifts: 'Tägliche Geschenke', giftDay: 'Tag {0}', giftWait: 'Wartende Geschenke: {0}', giftTake: 'Geschenk nehmen', giftAll: 'Alle nehmen: {0}', giftNext: 'Das nächste Geschenk kommt morgen.',
+      giftNote: 'Nicht abgeholte Geschenke sammeln sich an. Ist die Woche um, bekommst du den Rest automatisch.', giftAuto: 'Geschenke der letzten Woche erhalten: {0}', dailyTask: 'Aufgabe des Tages', guideAgain: 'Tutorial neu starten',
+      g_dive: 'Hallo, ich bin der Meister! Zum Einsteigen drück den mittleren Knopf.', g_dig: 'Drück auf den Bildschirm und zieh nach unten. Dorthin gräbt der Bohrer.', g_keys: 'Tastatur: WASD oder Pfeile.',
+      g_ore: 'Brich das bunte Erz. Die Brocken fliegen zu dir und füllen die Fracht.', g_home: 'Das reicht, fahr wieder hoch! Komm an, bevor der Treibstoff leer ist.', g_sell: 'Dein Erz liegt im Lager. Tippe darauf.', g_sell2: 'Jetzt verkauf alles.',
+      g_gift: 'Ein Geschenk für dich! Tippe auf die Kiste.', g_gift2: 'Tippe auf den Tag und nimm dein Geschenk. Jeden Tag kommt ein neues.', g_shop: 'Du hast Geld! Tippe auf die Werkstatt.', g_shop2: 'Wähl ein Teil und verbessere deinen Bohrer.',
+      g_poor: 'Das Geld reicht nicht. Grab noch etwas, verkauf und komm zurück.', g_quota: 'Tippe auf die Quote. Ist diese Liste voll, öffnet sich die nächste Schicht.', g_end: 'Super, du kannst alles! Bei etwas Neuem melde ich mich wieder.',
+      g_good: 'Super!', g_skip: 'Skip', g_off: 'Alles klar! So rufst du mich wieder: Einstellungen, Spiel.',
+      tip_gift: 'Jeden Tag gibt es ein Geschenk. Tippe auf die Kiste und nimm es.', tip_layer: 'Quote erfüllt! Von hier geht es in die nächste Schicht.', tip_order: 'Ein Kunde ist da. Sammle sein Erz und tippe dann auf seine Karte: Er zahlt gut.',
+      tip_furnace: '4 Erz und 1 Kohle ergeben einen Barren. Er ist mehr wert. Tippe auf ein Erz!', tip_expedition: 'Je tiefer, desto mehr Geld. Geht der Bohrer kaputt, ist alles weg.',
+      tip_town: 'Bau Häuser: Jeder neue Bewohner gibt dir eine dauerhafte Kraft.', tip_lava: 'Lava in der Nähe! Sie schmilzt den Rumpf, weg hier.', tip_fuel: 'Wenig Treibstoff. Fahr hoch, bevor er leer ist.', tip_full: 'Fracht voll. Fahr hoch und verkauf.',
+      tip_noise: 'Zu viel Lärm weckt den Boss. Halt kurz still, bis es leiser wird.', tip_dynamite: 'Dynamit sprengt harten Fels. Ablegen und schnell weg!',
+    },
+    fr: {
+      gifts: 'Cadeaux quotidiens', giftDay: 'Jour {0}', giftWait: 'Cadeaux en attente : {0}', giftTake: 'Prendre le cadeau', giftAll: 'Tout prendre : {0}', giftNext: 'Le prochain cadeau arrive demain.',
+      giftNote: 'Les cadeaux non pris s’accumulent. À la fin de la semaine, le reste est récupéré tout seul.', giftAuto: 'Cadeaux de la semaine passée récupérés : {0}', dailyTask: 'Tâche du jour', guideAgain: 'Revoir le tutoriel',
+      g_dive: 'Salut, je suis le Maître ! Appuie sur le bouton du milieu pour monter dans la foreuse.', g_dig: 'Appuie sur l’écran et glisse vers le bas. La foreuse creuse par là.', g_keys: 'Au clavier : WASD ou flèches.',
+      g_ore: 'Casse le minerai coloré. Les morceaux viennent à toi et remplissent la cargaison.', g_home: 'Ça suffit, remonte ! Arrive avant la panne de carburant.', g_sell: 'Ton minerai est à l’entrepôt. Touche-le.', g_sell2: 'Maintenant, vends tout.',
+      g_gift: 'Un cadeau pour toi ! Touche la boîte.', g_gift2: 'Touche le jour et prends ton cadeau. Il y en a un nouveau chaque jour.', g_shop: 'Tu as de l’argent ! Touche l’atelier.', g_shop2: 'Choisis une pièce et améliore ta foreuse.',
+      g_poor: 'Pas assez d’argent. Creuse encore un peu, vends et reviens.', g_quota: 'Touche le quota. Remplis cette liste et la couche suivante s’ouvre.', g_end: 'Bravo, tu sais tout ! Je reviendrai quand il y aura du nouveau.',
+      g_good: 'Bravo !', g_skip: 'Passer', g_off: 'D’accord ! Pour me rappeler : Réglages, Jeu.',
+      tip_gift: 'Il y a un cadeau chaque jour. Touche la boîte et prends-le.', tip_layer: 'Quota rempli ! D’ici, descends à la couche suivante.', tip_order: 'Un client est là. Réunis son minerai, puis touche sa carte : il paie bien.',
+      tip_furnace: '4 minerais et 1 charbon font un lingot, qui vaut plus. Touche un minerai pour le jeter au four.', tip_expedition: 'Plus tu descends, plus tu gagnes. Mais si la foreuse casse, tu perds tout.',
+      tip_town: 'Construis des maisons : chaque nouvel habitant te donne un pouvoir permanent.', tip_lava: 'Lave proche ! Elle fait fondre la coque, éloigne-toi.', tip_fuel: 'Carburant faible. Remonte avant la panne.', tip_full: 'Cargaison pleine. Remonte et vends.',
+      tip_noise: 'Trop de bruit réveille le boss. Arrête-toi un instant, que ça se calme.', tip_dynamite: 'La dynamite fait sauter la roche dure. Pose-la et file !',
+    },
+    pt: {
+      gifts: 'Presentes diários', giftDay: 'Dia {0}', giftWait: 'Presentes esperando: {0}', giftTake: 'Pegar o presente', giftAll: 'Pegar tudo: {0}', giftNext: 'O próximo presente chega amanhã.',
+      giftNote: 'Presentes não pegos se acumulam. No fim da semana, o resto é coletado sozinho.', giftAuto: 'Presentes da semana passada coletados: {0}', dailyTask: 'Tarefa do dia', guideAgain: 'Rever o tutorial',
+      g_dive: 'Oi, eu sou o Mestre! Toque no botão do meio para entrar na broca.', g_dig: 'Pressione a tela e arraste para baixo. A broca cava para lá.', g_keys: 'No teclado: WASD ou setas.',
+      g_ore: 'Quebre o minério colorido. Os pedaços vêm até você e enchem a carga.', g_home: 'Já chega, volte para cima! Chegue antes de o combustível acabar.', g_sell: 'O minério está no armazém. Toque nele.', g_sell2: 'Agora venda tudo.',
+      g_gift: 'Chegou um presente para você! Toque na caixa.', g_gift2: 'Toque no dia e pegue o presente. Todo dia chega um novo.', g_shop: 'Você tem dinheiro! Toque na oficina.', g_shop2: 'Escolha uma peça e melhore sua broca.',
+      g_poor: 'Falta dinheiro. Cave mais um pouco, venda e volte.', g_quota: 'Toque na cota. Complete esta lista e a próxima camada se abre.', g_end: 'Ótimo, você já sabe tudo! Aviso quando aparecer algo novo.',
+      g_good: 'Ótimo!', g_skip: 'Pular', g_off: 'Certo! Para me chamar de novo: Ajustes, Jogo.',
+      tip_gift: 'Todo dia há um presente. Toque na caixa e pegue.', tip_layer: 'Cota completa! Desça daqui para a próxima camada.', tip_order: 'Chegou um cliente. Junte o minério que ele quer e toque no cartão: ele paga bem.',
+      tip_furnace: '4 minérios e 1 carvão viram um lingote, que vale mais. Toque no minério para jogá-lo no forno.', tip_expedition: 'Quanto mais fundo, maior o ganho. Mas se a broca quebrar, você perde tudo.',
+      tip_town: 'Construa casas: cada novo morador dá um poder permanente.', tip_lava: 'Lava por perto! Ela derrete o casco, afaste-se.', tip_fuel: 'Pouco combustível. Suba antes que acabe.', tip_full: 'Carga cheia. Suba e venda.',
+      tip_noise: 'Muito barulho acorda o chefe. Pare um pouco até diminuir.', tip_dynamite: 'A dinamite explode rocha dura. Solte e saia de perto rápido!',
+    },
+  };
   // Müştərilərin adları: sıra js/guests.js-dəki kimidir
   const GUESTS = {
     az: 'Dəmirçi|Aşpaz|Zərgər|Kovboy|Pirat|Sehrbaz|Cəngavər|Alim|Kosmonavt|Fermer|Balıqçı|Kraliça|Robot|Ninca|Vikinq|Rəssam|Detektiv|Nənə',
@@ -810,5 +904,5 @@
     pt: 'Ferreiro|Chef|Joalheira|Caubói|Pirata|Mago|Cavaleiro|Cientista|Astronauta|Fazendeiro|Pescador|Rainha|Robô|Ninja|Viking|Pintora|Detetive|Vovó',
   };
   for (const lang in GUESTS) GUESTS[lang].split('|').forEach((name, i) => { TOUCH_TEXT[lang]['guest' + i] = name; });
-  for (const more of [GAMEPLAY_TEXT, FIELD_TEXT, TOUCH_TEXT, BOSS_TEXT, SOUND_TEXT]) for (const lang in more) Object.assign(DQ.STRINGS[lang], more[lang]);
+  for (const more of [GAMEPLAY_TEXT, FIELD_TEXT, TOUCH_TEXT, BOSS_TEXT, SOUND_TEXT, GUIDE_TEXT]) for (const lang in more) Object.assign(DQ.STRINGS[lang], more[lang]);
 })(globalThis.DQ = globalThis.DQ || {});

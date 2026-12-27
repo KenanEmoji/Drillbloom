@@ -24,6 +24,7 @@
       this.ui = new DQ.UI(this);
       this.menu = new DQ.Menu(this);
       this.stage = new DQ.Stage(this);
+      this.guide = new DQ.Guide(this);
       this.paused = true;
       this.menu.go('main');
       this.applySettings();
@@ -65,7 +66,7 @@
       try { localStorage.removeItem(KEY); } catch (e) { /* yaddaş bağlıdırsa silinəcək heç nə yoxdur */ }
       this.game = new DQ.Game();
       this.view.cam.set = false; this.view.built = undefined;
-      this.stage.reset();
+      this.stage.reset(); this.guide.reset();
       this.ui.seen = {};
       this.settings(false);
       this.ui.open(null);
@@ -124,7 +125,8 @@
       if (transition.elapsed >= transition.duration) this.dayTransition = null;
       return this.dayValue;
     }
-    settings(on) { this.paused = on; this.drag = null; this.keys = {}; this.ui.modal(); } // musiqi susmur: seçilən mahnı dərhal eşidilsin
+    // window: '' ayarlar, 'gift' giriş hədiyyələri
+    settings(on, window = '') { this.paused = on; this.window = on ? window : ''; this.drag = null; this.keys = {}; this.ui.modal(); } // musiqi susmur: seçilən mahnı dərhal eşidilsin
 
     input() {
       const c = document.getElementById('game');
@@ -218,13 +220,14 @@
       this.view.draw(g, run ? dt : 0, {
         day: scene.day,
         stick: this.drag && !this.drag.mouse ? this.drag : null,
-        guide: g.s.fuel < g.st.fuel * 0.35 || g.cargoCount >= g.st.cargo || (g.s.tut === 2),
+        guide: g.s.fuel < g.st.fuel * 0.35 || g.cargoCount >= g.st.cargo || DQ.GUIDE[g.s.guide] === 'home',
         // geniş ekranda baza paneli sağdadır: kamera binaları solda saxlayır
         camSide: g.docked && this.ui.tab && window.innerWidth >= 640 && window.innerWidth > window.innerHeight ? 210 * this.view.dpr / this.view.cell : 0,
         camShift: g.docked && window.innerHeight > window.innerWidth ? (this.ui.tab ? 36 : -16) : g.docked ? -5 : 0,
       });
       this.ui.frame(dt);
       this.stage.frame(this.paused ? 0 : dt);
+      this.guide.frame(dt);
       this.sound.frame(g, dt, run, scene);
       const song = this.sound.playing;
       if (song && song !== this.heard) { this.heard = song; if (!this.paused) this.ui.toast('♪ ' + DQ.t('song_' + song)); }
@@ -235,16 +238,16 @@
       const hadFuel = s.fuel > 0;
       g.update(this.direction());
       if (hadFuel && s.fuel <= 0) this.ui.toast(DQ.t('e_empty'), 'warn');
-      if (s.tut === 0 && g.depth > 2) s.tut = 1;
-      else if (s.tut === 1 && g.cargoCount >= 8) s.tut = 2;
-      else if (s.tut < 3 && g.docked && Object.keys(s.store).length) s.tut = 3;
-      else if (s.tut === 3 && s.money > 0) s.tut = 4;
+      this.flush();
+    }
 
-      const list = g.events;
+    // Baş verənləri görüntüyə, səsə, panellərə və öyrədiciyə çatdırır
+    flush() {
+      const g = this.game, list = g.events;
       if (!list.length) return;
       g.events = [];
       for (const e of list) {
-        this.view.event(e, g); this.sound.event(e); this.ui.event(e); this.stage.event(e);
+        this.view.event(e, g); this.sound.event(e); this.ui.event(e); this.stage.event(e); this.guide.event(e);
         if (this.set.vibro && navigator.vibrate) {
           if (e.type === 'level') navigator.vibrate(40);
           else if (e.type === 'unlock') navigator.vibrate([45, 35, 90]);
@@ -253,7 +256,7 @@
           else if (e.type === 'bosswind' || e.type === 'shothit') navigator.vibrate(30);
         }
         if (e.type === 'home') this.view.cam.set = false;
-        if (e.type === 'dock' || e.type === 'quota' || e.type === 'layer' || e.type === 'chest' || e.type === 'daily' || e.type === 'bossdown') this.saveT = 99;
+        if (e.type === 'dock' || e.type === 'quota' || e.type === 'layer' || e.type === 'chest' || e.type === 'daily' || e.type === 'gift' || e.type === 'bossdown') this.saveT = 99;
       }
     }
   }
