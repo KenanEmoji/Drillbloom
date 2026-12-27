@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 require('../js/config.js');
 require('../js/world.js');
 require('../js/game.js');
+require('../js/field.js');
 require('../js/lang.js');
 require('../js/i18n.js');
 require('../js/icons.js');
@@ -12,7 +13,9 @@ require('../js/music.js');
 const DQ = globalThis.DQ, { M, W, SURF } = DQ;
 
 const count = (w, m) => w.c.reduce((n, v) => n + (v === m), 0);
-const STILL = { x: 0, y: 0 };
+const STILL = { x: 0, y: 0 }, DOWN = { x: 0, y: 1 }, UP = { x: 0, y: -1 };
+const run = (g, sec, input = STILL) => { for (let i = 0; i < Math.round(sec * 60); i++) g.update(input); };
+const choose = g => { for (const id of g.s.expedition.pending.slice(0, 2)) g.chooseExpeditionPower(id); };
 function newGame(layer, over) {
   Math.random = DQ.rng(7);
   const s = DQ.newState();
@@ -86,11 +89,21 @@ test('ekspedisiya dərinləşdikcə mükafatı artırır və hər qatda güc se�
   assert.equal(g.startExpedition(), true);
   const firstSeed = g.world.seed;
   assert.equal(g.startExpedition(), false);
-  assert.equal(g.s.expedition.multiplier, 2);
+  assert.equal(g.s.expedition.multiplier, 1);
   assert.equal(g.s.expedition.pending.length, 3);
-  assert.equal(g.chooseExpeditionPower(g.s.expedition.pending[0]), true);
-  g.s.py = DQ.SURF + 45 * DQ.CPM; g.update({ x: 0, y: 0 });
-  assert.equal(g.s.expedition.multiplier, 2);
+  const [first, second, third] = g.s.expedition.pending;
+  assert.equal(g.chooseExpeditionPower(first), true);
+  assert.deepEqual(g.s.expedition.pending, [second, third]);
+  assert.equal(g.chooseExpeditionPower(second), true);
+  assert.equal(g.chooseExpeditionPower(third), false); // 3 gücdən yalnız 2-si
+  assert.deepEqual(g.s.expedition.powers, [first, second]);
+  const fifth = g.world.layer.meters / 5 * DQ.CPM;
+  for (let k = 0; k < 5; k++) { // qatın hər beşdə biri əmsalı bir pillə qaldırır
+    g.docked = false; g.s.py = SURF + fifth * (k + 0.5); g.updateExpedition();
+    assert.equal(g.s.expedition.multiplier, k + 1);
+  }
+  g.s.py = SURF + 20; g.updateExpedition();
+  assert.equal(g.s.expedition.multiplier, 5, 'qayıdanda əmsal azalmır');
   g.s.maxLayer = 1; g.s.quotaDone = true;
   assert.equal(g.goLayer(1), true);
   assert.notEqual(g.world.seed, firstSeed);
@@ -98,7 +111,10 @@ test('ekspedisiya dərinləşdikcə mükafatı artırır və hər qatda güc se�
   const power = g.s.expedition.pending[0];
   assert.equal(g.chooseExpeditionPower(power), true);
   assert.equal(g.chooseExpeditionPower(power), false);
+  choose(g);
   assert.equal(g.s.expedition.pending.length, 0);
+  g.docked = false; g.s.py = SURF + 20; g.updateExpedition();
+  assert.equal(g.s.expedition.multiplier, 5);
 });
 
 test('ekspedisiya yükü yalnız təhlükəsiz qayıdışda götürür; ölümdə itir', () => {
@@ -124,50 +140,252 @@ test('ekspedisiya yükü yalnız təhlükəsiz qayıdışda götürür; ölümd�
   assert.equal(g.s.expedition.active, false);
 });
 
-test('dinamit tunel açır, boru da suyu lava sahəsinə köçürür', () => {
+test('qazıcı səthə çıxmır: insan lyukdan çıxır, gəzir və qayıdıb enir', () => {
   const g = newGame(0);
-  g.docked = false; g.s.py = SURF + 30; g.face = 0;
-  const tx = Math.floor(g.s.px + g.st.radius + 3), ty = Math.floor(g.s.py);
-  carve(g.world, tx - 3, ty - 3, tx + 3, ty + 3, M.DIRT);
-  g.s.tools.dynamite = 1;
-  assert.equal(g.useTool('dynamite'), true);
-  assert.equal(g.s.tools.dynamite, 0);
-  assert.ok(g.world.c.slice((ty - 2) * W + tx - 2, (ty - 2) * W + tx + 3).some(m => m === M.AIR));
-  g.world.c[ty * W + tx + 2] = M.WATER;
-  g.world.c[ty * W + tx] = M.AIR;
+  assert.equal(g.docked, true);
+  assert.equal(g.man.phase, 'walk');
+  assert.ok(g.s.py > SURF, 'qazıcı yerin altında dayanır');
+  run(g, 1.5, DOWN);
+  assert.equal(g.docked, false);
+  assert.equal(g.man, null);
+  run(g, 3, DOWN);
+  assert.ok(g.s.py > g.dockY + 5);
+  let top = Infinity;
+  for (let i = 0; i < 60 * 60 && !g.docked; i++) { g.update(UP); top = Math.min(top, g.s.py); }
+  assert.ok(g.docked && top >= SURF, 'qazıcı səthin üstünə çıxdı: ' + top);
+  assert.equal(g.man.phase, 'out');
+  run(g, DQ.MAN.out + 0.1);
+  assert.equal(g.man.phase, 'walk');
+  const x = g.man.x, px = g.s.px;
+  run(g, 1, { x: 1, y: 0 });
+  assert.ok(g.man.x > x + 20, 'sağa getmir');
+  run(g, 2, { x: -1, y: 0 });
+  assert.ok(g.man.x < x - 10, 'sola getmir');
+  assert.equal(g.s.px, px, 'gəzəndə qazıcı yerində qalır');
+});
+
+test('insan binanın önündə panelini açır, toxunulan yerə özü gedir', () => {
+  const g = newGame(0);
+  for (const [a, b, id] of DQ.DOORS) {
+    g.walkTo((a + b) / 2);
+    run(g, 5);
+    assert.equal(g.man.near, id);
+    assert.equal(g.goal, null);
+  }
+  g.walkTo(g.s.px);
+  run(g, 5);
+  assert.equal(g.docked, false, 'qazıcıya toxunanda içinə girir');
+});
+
+test('köhnə yaddaşda səthin üstündə qalan qazıcı lyukun altına qoyulur, beton binaların altına yox', () => {
+  for (const x of [20, 72, 100, 130, 180]) for (const size of [0, 5]) {
+    const s = DQ.newState();
+    Object.assign(s, { px: x, py: SURF - 9 }); delete s.home; s.up.size = size;
+    const g = new DQ.Game(s, DQ.World.generate(0, 5));
+    assert.ok(g.docked);
+    const R = g.st.radius;
+    for (const [a, b] of DQ.PADS) assert.ok(g.s.px < a - R || g.s.px > b + R, 'beton: ' + x + ' → ' + g.s.px);
+    run(g, 8, DOWN);
+    assert.ok(g.s.py > g.dockY + 6, 'enə bilmir: ' + x);
+  }
+});
+
+test('bomba yerə düşür, 5 saniyə sonra partlayır, gücləndirəndə dairəsi böyüyür', () => {
+  const hole = lv => {
+    const g = newGame(0);
+    run(g, 1.2, DOWN);
+    const x = 100, y = SURF + 60;
+    carve(g.world, 60, y - 25, 140, y, M.AIR); carve(g.world, 60, y + 1, 140, y + 40, M.STONE);
+    g.s.up.blast = lv; g.recalc();
+    g.s.px = x; g.s.py = y - 18; g.face = 0;
+    g.s.tools.dynamite = 1;
+    assert.equal(g.useTool('dynamite'), true);
+    assert.equal(g.useTool('dynamite'), false);
+    assert.equal(g.s.tools.dynamite, 0);
+    const stone = count(g.world, M.STONE);
+    run(g, 2);
+    const b = g.bombs[0];
+    assert.ok(Math.abs(b.y - (y + 1)) < 0.1, 'yerə düşməyib: ' + b.y);
+    assert.equal(count(g.world, M.STONE), stone, 'vaxtından əvvəl partladı');
+    run(g, 2.9);
+    assert.equal(g.bombs.length, 1);
+    run(g, 0.2);
+    assert.equal(g.bombs.length, 0);
+    assert.equal(g.events.filter(e => e.type === 'fuse').length, 4);
+    assert.equal(g.events.filter(e => e.type === 'blast').length, 1);
+    return stone - count(g.world, M.STONE);
+  };
+  const [a, b, c] = [hole(0), hole(4), hole(9)];
+  assert.ok(a > 30 && b > a * 1.8 && c > b * 1.6, [a, b, c].join(' '));
+});
+
+test('bomba yaxındakı qazıcını zədələyir, amma öldürmür; dibi və bağlı layı deşmir', () => {
+  const g = newGame(0);
+  g.docked = false; g.man = null; g.s.py = g.world.H - DQ.FLOOR - 8; g.s.up.blast = 9; g.recalc();
+  const hard = count(g.world, M.BEDROCK) + count(g.world, M.SEAL);
+  for (let i = 0; i < 12; i++) g.explode({ x: g.s.px, y: g.s.py, size: g.st.blast });
+  assert.ok(g.s.hull > 0 && g.s.hull < g.st.hull);
+  assert.equal(g.docked, false);
+  assert.equal(count(g.world, M.BEDROCK) + count(g.world, M.SEAL), hard);
+});
+
+test('şlanq gölməçədən suyu itirmədən daşıyır, lava obsidian körpüyə dönür', () => {
+  const g = newGame(1), y = SURF + 60;
+  g.docked = false; g.man = null;
+  carve(g.world, 30, y - 26, 170, y + 26, M.STONE);
+  carve(g.world, 60, y - 6, 160, y + 4, M.AIR);
+  carve(g.world, 60, y + 5, 80, y + 18, M.WATER);
+  g.s.px = 95; g.s.py = y - 1; g.face = 0;
+  const wet = count(g.world, M.WATER);
   assert.equal(g.useTool('pipe'), true);
-  assert.equal(g.world.c[ty * W + tx], M.WATER);
+  run(g, 3);
+  assert.ok(g.hose);
+  assert.equal(count(g.world, M.WATER) + g.drops.length, wet, 'su itdi və ya çoxaldı');
+  let far = 0;
+  for (let j = y - 6; j <= y + 4; j++) for (let x = 110; x <= 160; x++) far += g.world.c[j * W + x] === M.WATER;
+  assert.ok(far > 20, 'su baxdığı tərəfə çatmır: ' + far);
+  assert.equal(g.useTool('pipe'), true, 'ikinci basış şlanqı yığır');
+  assert.equal(g.hose, null);
+
+  carve(g.world, 110, y + 5, 160, y + 14, M.LAVA);
+  g.useTool('pipe');
+  run(g, 4);
+  assert.ok(count(g.world, M.OBSIDIAN) > 15);
+
+  carve(g.world, 1, SURF, W - 2, g.world.H - DQ.FLOOR - 1, M.STONE);
+  g.hose = null; g.drops = [];
+  assert.equal(g.useTool('pipe'), false, 'yaxında su yoxdursa işləmir');
 });
 
-test('qazma səsi canavarı oyadır, lava onu məhv edir', () => {
+test('qum yolu bağlayır, altı boşalanda tökülür', () => {
+  const g = newGame(1), y = SURF + 60;
+  carve(g.world, 60, y - 30, 140, y + 30, M.STONE);
+  carve(g.world, 90, y - 10, 110, y + 10, M.AIR);
+  carve(g.world, 90, y - 25, 110, y - 11, M.SAND);
+  const sand = count(g.world, M.SAND);
+  for (let i = 0; i < 400; i++) g.world.step(y - 40, y + 40);
+  assert.equal(count(g.world, M.SAND), sand);
+  assert.equal(g.world.c[(y + 9) * W + 100], M.SAND);
+  g.s.px = 100; g.s.py = y - 14;
+  assert.equal(g.blocked(100, y - 2, 0, 1), true);
+});
+
+test('qazma səsi soxulcanı oyadır, səssizlik sakitləşdirir', () => {
   const g = newGame(1);
-  g.startExpedition();
-  g.chooseExpeditionPower('power');
-  g.docked = false; g.s.py = SURF + 40; g.s.noise = 125;
-  g.update(STILL);
-  assert.ok(g.s.monster);
-  const m = g.s.monster;
-  g.world.c[Math.floor(m.y) * W + Math.floor(m.x)] = M.LAVA;
-  g.updateMonster(DQ.DT);
-  assert.equal(g.s.monster, null);
-  assert.ok(g.events.some(e => e.type === 'monsterlava'));
+  g.docked = false; g.man = null; g.s.py = SURF + 60;
+  g.s.noise = 50; g.dig = 0;
+  for (let i = 0; i < 120; i++) g.updateMonster(DQ.DT);
+  assert.ok(g.s.noise < 47 && !g.s.monster);
+  g.s.noise = 0;
+  let sec = 0;
+  while (!g.s.monster && sec < 600) { g.dig = 1; g.digHard = 4; g.updateMonster(0.1); sec += 0.1; }
+  assert.ok(sec > 30 && sec < 120, 'oyanma vaxtı: ' + sec);
+  assert.ok(g.events.some(e => e.type === 'monsterwake'));
+
+  const first = newGame(0); // birinci qatda, ekspedisiyasız soxulcan yoxdur
+  first.docked = false; first.man = null; first.s.py = SURF + 60; first.dig = 1; first.digHard = 9;
+  first.updateMonster(300);
+  assert.equal(first.s.monster, null);
 });
 
-test('tunel qazıcısı filizi saxlayır, qəsəbə evi filizlə və pulla tikilir', () => {
-  const g = newGame(0);
-  g.docked = false; g.s.py = SURF + 20; g.s.money = 2000;
-  carve(g.world, g.s.px - 5, SURF + 10, g.s.px + 5, SURF + 30, M.AIR);
+test('soxulcandan qaçmaq olur; dişləyəndə gövdə azalır, lava onu öldürür', () => {
+  const start = () => {
+    const g = newGame(1);
+    g.docked = false; g.man = null; g.s.py = SURF + 120; g.s.noise = DQ.WORM.limit; g.dig = 1;
+    g.updateMonster(DQ.DT);
+    assert.ok(g.s.monster);
+    return g;
+  };
+  const bite = start();
+  for (let i = 0; i < 60 * 20 && !bite.events.some(e => e.type === 'monsterhit'); i++) bite.updateMonster(DQ.DT);
+  assert.ok(bite.s.hull < bite.st.hull && bite.s.hull > 0, 'bir dişləmə öldürmür');
+
+  const flee = start();
+  flee.world.c.fill(M.AIR, SURF * W, (flee.world.H - DQ.FLOOR) * W); flee.s.fuel = 999;
+  let left = 60 * 40;
+  while (flee.s.monster && left--) { const m = flee.s.monster, d = Math.hypot(flee.s.px - m.x, flee.s.py - m.y); flee.update({ x: (flee.s.px - m.x) / d, y: -0.8 }); }
+  assert.equal(flee.s.monster, null);
+
+  const lava = start(), m = lava.s.monster;
+  lava.world.c[Math.floor(m.y) * W + Math.floor(m.x)] = M.LAVA;
+  lava.updateMonster(DQ.DT);
+  assert.equal(lava.s.monster, null);
+  assert.ok(lava.events.some(e => e.type === 'monsterlava'));
+  assert.ok(lava.bits.length >= 12, 'filizlər tökülür');
+});
+
+test('rezin lent yerdəki filizi yeşiyə aparır', () => {
+  const g = newGame(0), y = SURF + 40;
+  g.docked = false; g.man = null; g.s.money = 5000;
+  carve(g.world, 50, y - 12, 90, y, M.AIR); carve(g.world, 50, y + 1, 90, y + 6, M.STONE);
+  g.s.px = 70; g.s.py = y - 5;
+  assert.equal(g.placeMachine('conveyor'), true);
+  assert.equal(g.s.money, 5000 - DQ.MACHINE.conveyor);
+  const m = g.s.machines[0];
+  assert.ok(m.x1 - m.x0 >= 20);
+  g.s.px = 150; g.s.py = SURF + 100; // qazıcı uzaqdadır, lent özü işləyir
+  g.bits.push({ x: 60, y: y - 8, vx: 0, vy: 0, ore: DQ.ORE_INDEX.copper, rest: false, age: 0 });
+  run(g, 8);
+  assert.equal(g.s.store.copper, 1);
+  assert.equal(g.bits.length, 0);
+});
+
+test('buruq filizi anbara yığır, sən yox ikən də; yeni şaxtada yenidən işləyir', () => {
+  const g = newGame(0), y = SURF + 40;
+  g.docked = false; g.man = null; g.s.money = 2000;
+  carve(g.world, 84, y - 20, 116, y, M.AIR); carve(g.world, 84, y + 1, 116, y + 60, M.STONE);
+  g.world.c[(y + 9) * W + 100] = M.ORE + DQ.ORE_INDEX.copper;
+  g.s.px = 100; g.s.py = y - 6;
   assert.equal(g.placeMachine('drill'), true);
-  const machine = g.s.machines[0];
-  carve(g.world, machine.x - 3, machine.y - 3, machine.x + 3, machine.y + 3, M.AIR);
-  g.world.c[machine.y * W + machine.x + 1] = M.ORE + DQ.ORE_INDEX.copper;
+  assert.equal(g.placeMachine('drill'), false, 'eyni yerdə ikinci buruq olmur');
   assert.equal(g.simulateFactories(6), 1);
   assert.equal(g.s.store.copper, 1);
-  g.docked = true; g.s.store.copper = 21; g.s.store.iron = 10;
+  assert.equal(g.simulateFactories(60), 0);
+  assert.equal(g.s.machines[0].done, true);
+  const again = new DQ.Game(JSON.parse(JSON.stringify(g.s)), DQ.World.unpack(JSON.parse(JSON.stringify(g.world.pack()))));
+  assert.deepEqual(again.s.machines, g.s.machines);
+  g.goLayer(0);
+  assert.equal(g.s.machines[0].done, false);
+  assert.ok(g.simulateFactories(3600) > 0);
+});
+
+test('köhnə formatlı lent yaddaşdan açılır', () => {
+  const s = DQ.newState();
+  s.machines = [{ type: 'conveyor', layer: 0, x: 70, y: SURF + 40, t: 0 }, { type: 'drill', layer: 0, x: 120, y: SURF + 50, t: 0 }];
+  const g = new DQ.Game(s, DQ.World.generate(0, 9)), [belt, rig] = g.s.machines;
+  assert.ok(belt.x1 > belt.x0 && belt.by < belt.y && rig.depth === 0);
+  assert.equal(g.world.get(belt.x, belt.by), M.AIR);
+  run(g, 1);
+});
+
+test('qəsəbə evi filizlə və pulla tikilir, sakin bacarıq açır', () => {
+  const g = newGame(0);
+  g.s.money = 2000; g.s.store.copper = 20; g.s.store.iron = 10;
   assert.equal(g.buildHouse(), true);
   assert.equal(g.s.town.houses, 1);
   assert.ok(g.s.town.skills.includes('power'));
   assert.ok(g.st.power > DQ.stats(g.s.up, g.s.lv).power);
+  assert.equal(g.buildHouse(), false, 'filiz qalmayıb');
+});
+
+test('gündəlik seriyanın yeddinci günü dörd qat mükafat və iksir verir', () => {
+  const g = newGame(0);
+  let last = 0;
+  for (let k = 0; k < 7; k++) {
+    const day = new Date(Date.UTC(2026, 5, 1 + k)).toISOString().slice(0, 10);
+    g.syncDaily(day);
+    last = g.dailyProgress(g.s.daily.id, 1e6, day);
+  }
+  assert.equal(g.s.daily.streak, 7);
+  assert.equal(last, (200 + 7 * 20) * 4);
+  assert.ok(Object.keys(g.s.store).some(id => DQ.ITEMS[id].potion));
+});
+
+test('hər üçüncü uçurum yeni prestij ulduzu verir', () => {
+  const n = DQ.LAYERS.length, g = newGame(n - 1);
+  const got = [];
+  for (let i = n; i < n + 7; i++) { g.s.quotaDone = true; g.goLayer(i); got.push(g.s.prestige); }
+  assert.deepEqual(got, [1, 1, 1, 2, 2, 2, 3]);
 });
 
 test('yanacaq bitəndə də yuxarı qazıb çıxmaq olur', () => {

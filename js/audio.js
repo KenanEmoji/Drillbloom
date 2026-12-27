@@ -144,11 +144,23 @@
           else this.run([0, 3, 5, 7], 0.22, 'sine', 0.07, 0.08);
           break;
         case 'throw': this.tone(150 + Math.random() * 60, 0.09, 'triangle', 0.12, 0.5, 0.2); this.hiss(0.25, 900, 0.06); break;
-        case 'blast': this.hiss(0.75, 120, 0.3); this.tone(72, 0.32, 'sawtooth', 0.16, 0.35); break;
-        case 'pipe': this.hiss(0.35, 620, 0.18); break;
-        case 'monsterwake': this.tone(58, 0.7, 'sawtooth', 0.12, 0.45); this.hiss(0.6, 260, 0.3); break;
-        case 'monsterlava': this.hiss(0.5, 1800, 0.2); break;
-        case 'machine': this.tone(180, 0.14, 'square', 0.04, 1.8); break;
+        case 'blast': { const k = Math.min(1.6, (e.c || 6) / 9); this.hiss(0.7 + k * 0.4, 150, 0.4 + k * 0.25); this.hiss(0.25, 2400, 0.2); this.tone(95 - k * 20, 0.6 + k * 0.3, 'sawtooth', 0.16 + k * 0.06, 0.3); break; }
+        case 'bomb': this.hiss(0.3, 3600, 0.1); this.tone(300, 0.16, 'triangle', 0.08, 0.5); break;
+        case 'thud': this.tone(95, 0.12, 'triangle', 0.2, 0.5); break;
+        case 'fuse': if (e.a > 0) this.tone(e.a <= 2 ? 1320 : 880, 0.07, 'square', 0.05); break; // son iki saniyə daha nazik
+        case 'hose': if (e.a > 0) { this.hiss(0.6, 620, 0.2); this.tone(180, 0.2, 'triangle', 0.08, 1.8); } else this.tone(240, 0.16, 'triangle', 0.08, 0.5); break;
+        case 'step': this.hiss(0.05, 700 + Math.random() * 300, 0.09); break;
+        case 'undock': this.tone(130, 0.14, 'square', 0.06, 0.6); this.hiss(0.3, 420, 0.16); break;
+        case 'monsterwake': this.tone(58, 1.1, 'sawtooth', 0.2, 0.45); this.tone(61, 1.1, 'sawtooth', 0.12, 0.5); this.hiss(0.9, 220, 0.4); break;
+        case 'monsterhit': this.tone(90, 0.3, 'square', 0.16, 0.4); this.hiss(0.35, 900, 0.3); break;
+        case 'monsterlava': this.hiss(0.9, 1800, 0.3); this.tone(420, 0.9, 'sawtooth', 0.12, 0.12); break;
+        case 'monstergone': this.tone(90, 0.8, 'sawtooth', 0.06, 0.5); break;
+        case 'rareore': this.hiss(0.3, 5200, 0.08); this.run([0, 4, 7, 11, 14], 0.35, 'triangle', 0.1, 0.07, 0, 2); break;
+        case 'multiplier': this.run([0, 4, 7], 0.18, 'square', 0.06, 0.06); break;
+        case 'expeditionpower': this.run([0, 7, 12], 0.26, 'triangle', 0.1, 0.08); break;
+        case 'daily': this.run([0, 2, 4, 7, 9, 12, 14], 0.28, 'triangle', 0.09, 0.08, 0.5); break;
+        case 'resident': for (let i = 0; i < 6; i++) this.tone(260 + (i % 2) * 60, 0.05, 'square', 0.06, 0.6, i * 0.35); break; // çəkic
+        case 'machine': this.tone(180, 0.14, 'square', 0.05, 1.8); this.tone(120, 0.1, 'square', 0.06, 0.7, 0.16); break;
         case 'ingot': this.tone(this.score.hz(4 + Math.floor(Math.random() * 3), 2), 0.18, 'sine', 0.06); break;
         case 'lift': this.tone(90, 0.85, 'sawtooth', 0.05, 1.5); this.hiss(0.8, 500, 0.08); break;
         case 'delivered': this.tone(520, 0.12, 'triangle', 0.1, 1.4); break;

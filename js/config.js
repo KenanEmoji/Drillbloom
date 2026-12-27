@@ -160,6 +160,7 @@
     thermal: { base: 180, grow: 2.4, max: 8 },
     recycler:{ base: 210, grow: 2.45, max: 8 },
     drone:   { base: 260, grow: 2.55, max: 8 },
+    blast:   { base: 140, grow: 2.1, max: 9 },
   };
   DQ.upgradeCost = function (id, lv) {
     const u = DQ.UPGRADES[id];
@@ -178,6 +179,7 @@
       sonar: up.sonar ? 18 + 5 * up.sonar : 0,
       light: 24 + 4.5 * up.light,
       hull: 60 + 25 * up.armor,
+      blast: 6 + (up.blast || 0), // bombanın partlayış radiusu, xana
       heat: 1 - Math.pow(0.86, up.armor) * Math.pow(0.86, up.thermal),
       fuelUse: Math.pow(0.92, up.recycler),
       smelt: up.furnace ? 0.5 * Math.pow(1.5, up.furnace - 1) : 0, // külçə / saniyə

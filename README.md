@@ -22,8 +22,9 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 ## Necə oynanır
 
 - **Telefon:** barmağını basıb sürüşdür.
-- **Kompüter:** siçanı basılı saxla, qazıcı ona tərəf gedir. WASD və oxlar da işləyir, `Esc` ayarları açır, menyuda yuxarı-aşağı oxları düymələri seçir.
+- **Kompüter:** siçanı basılı saxla, qazıcı ona tərəf gedir. WASD və oxlar da işləyir, `1`-`4` alətləri işlədir, `Esc` ayarları açır, menyuda yuxarı-aşağı oxları düymələri seçir.
 - Filiz damarını qır, parçalar özü qazıcıya uçur. Yük dolanda və ya yanacaq azalanda yuxarı qayıt.
+- Yuxarı çıxanda qazıcı lyukun altında qalır, mədənçi isə bayıra çıxır: sağa-sola gəz, binanın önündə dayan, paneli özü açılsın. Aşağı çəkəndə və ya qazıcıya toxunanda yenidən enirsən.
 - Evdə rəflərdən sat, filizi sobaya at və külçə ərit (4 filiz + 1 kömür), qazıcını gücləndir.
 - Müştəri gələndə sifarişini yığ: vaxtında gətirsən, bazardan 60% baha alır. "Hamısını sat" onun filizinə toxunmur.
 - Şaxta xəritəsində kvotanı ödə, dibdəki lay açılsın və növbəti qata en.
@@ -32,12 +33,17 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 
 - Əsas menyu: gecə-gündüz dəyişən canlı fon və öz qazıcın
 - 5 fərqli qat, sonra getdikcə çətinləşən sonsuz Uçurum
-- Axan su və lava, tökülən qum; su ilə lava birləşəndə obsidian yaranır
+- Axan su və lava, tökülən qum; su ilə lava birləşəndə çatları qızaran obsidian körpü yaranır
+- Alətlər: 5 saniyəlik fitili olan bomba (gücləndirdikcə partlayış böyüyür), suyu çəkib sıxan şlanq, rezin lent və özü qazan buruq
+- Qum soxulcanı: çox səs salsan oyanır və qovur, lavaya çəksən yanır
+- Ekspedisiya: hər enişdə yeni şaxta, 3 kristaldan 2 güc, dərinləşdikcə ×1-dən ×5-ə qalxan mükafat
+- Qəsəbə: bazanın arxasındakı təpədə 5 taxta ev tikilir, hər sakin daimi bacarıq verir
+- 10 iksir, gündəlik tapşırıq (7 ləçəkli çiçək, 7-ci gün böyük mükafat) və göydə bürc yandıran prestij
 - 10 filiz, 5 külçə, 45 saniyədən bir dəyişən birja qiymətləri
 - Sifarişlər: hər müştərinin öz istəyi və gözləmə vaxtı var
 - Hər şaxtada daş otaqda gizlənmiş 2-3 xəzinə sandığı: pul, evə qədər 2.5 dəfə güc və ya qazıcıya nadir rəng (6 rəng)
 - Daş torpaqdan, bərk daş isə daşdan yavaş qazılır: yolunu seçmək lazımdır
-- 9 təkmilləşdirmə; emalatxanadakı sxem hər birinin qazıcının harasını gücləndirdiyini göstərir
+- 14 təkmilləşdirmə; emalatxanadakı sxem hər birinin qazıcının harasını gücləndirdiyini göstərir
 - Hər gücləndirmə qazıcının özündə görünür: soplolar, çən, yük qutusu, maqnit, lampalar, zireh və pərlərin ucu səviyyə ilə dəyişir
 - Qazıcının pərləri 5, 10, 15, 20 və 30-cu səviyyədə yenilənir: paslı dəmirdən plazmaya
 - Pərlər sərt daşda qızarır, suda buxarlanıb soyuyur
@@ -72,7 +78,10 @@ Repo-da **Settings → Pages → Deploy from a branch → main / (root)** seç. 
 | `js/config.js` | Bütün balans: filizlər, qatlar, qiymətlər, təkmilləşdirmələr |
 | `js/world.js` | Dünyanın yaradılması, su/lava/qum fizikası, yaddaş formatı |
 | `js/game.js` | Qazma, yanacaq, yük, soba, satış, kvota, sifariş, xəzinə (DOM-suz) |
+| `js/field.js` | Mədənçi, bomba, şlanq, soxulcan, maşınlar, ekspedisiya (DOM-suz) |
 | `js/render.js` | Görüntü; bütün qrafika kodla çəkilir |
+| `js/fieldview.js`, `js/art.js` | Meydanın çəkilişi və piksel şəkillər |
+| `js/stage.js` | Səhnələr: kristal seçimi, dərinlik şkalası, nadir tapıntı, çertyoj, kino zolağı |
 | `js/menu.js`, `js/logo.js` | Əsas menyu, onun fonu və loqo |
 | `js/drill.js` | Qazıcının 6 mərhələsi və üstünə taxılan hissələr |
 | `js/music.js` | Mahnıların notları və onları çalan mühərrik |

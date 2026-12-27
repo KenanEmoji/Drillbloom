@@ -15,6 +15,7 @@
     light: [{ a: '#ffd95a', b: '#8a8084', c: '#f7b63c' }, ['....kkkk....', '.c.kaaaak.c.', '..kawaaaak..', '..kwaaaaak..', 'c.kwaaaaak.c', '..kaaaaaak..', '.c.kaaaak.c.', '....kaak....', '....kbbk....', '....kkkk....', '....kbbk....', '.....kk.....']],
     armor: [{ a: '#8fa3b3', b: '#5f7180', c: '#f7b63c', w: '#dbe6ee' }, ['.kkkkkkkkkk.', '.kwwaaaabbk.', '.kwaaaaabbk.', '.kwaaccabbk.', '.kwaccccbbk.', '.kwaaccabbk.', '.kwaaaaabbk.', '..kaaaabbk..', '..kaaaabbk..', '...kaabbk...', '....kabk....', '.....kk.....']],
     furnace: [{ a: '#b4584a', b: '#7a382f', c: '#ff7a2a', w: '#ffe08a' }, ['.......kkkk.', '.......kabk.', '..kkkkkkabk.', '.kaaaaaaaabk', 'kaaaaaaaaabk', 'kaakkkkkkabk', 'kakccwcckkbk', 'kakcwwwcckbk', 'kakcwwwcckbk', 'kakkkkkkkkbk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk']],
+    blast: [{ a: '#2d2a38', b: '#4c4864', h: '#dfe6ff', c: '#d8c49a', y: '#ffd25a' }, ['.......kk.y.', '......kcck..', '.....kck.k..', '...kkkkk....', '..kabbaak...', '.kabhbaaak..', '.kabbbaaak..', '.kaabaaaak..', '.kaaaaaaak..', '..kaaaaak...', '...kkkkk....', '............']],
     sonar: [{ a: '#74d8eb', b: '#2c7184', c: '#f4ead5' }, ['.....k......', '...kkakk....', '..kaaaabk...', '.kaaaaaabk..', 'kaakkkkaabk.', 'ka..c..aabk.', 'kaakkkkaabk.', '.kaaaaaabk..', '..kaaaabk...', '...kkakk....', '.....k......', '............']],
     thermal: [{ a: '#ff9b62', b: '#ad4b3b', c: '#ffe0a4' }, ['....kkkk....', '..kkaaaakk..', '.kaaaaaaabk.', 'kaaaaaaaaaab', 'kaakkkkkkaab', 'kaakccckkaab', 'kaakccckkaab', 'kaakkkkkkaab', 'kaaaaaaaabk.', '.kaaaaaaabk.', '..kbbbbbbk..', '...kkkkkk...']],
     recycler: [{ a: '#b4df86', b: '#56804a', c: '#74d8eb' }, ['....kkkk....', '..kkaaaakk..', '.kaaaaaaabk.', 'kaakkkkaaaab', 'kaaaaaaaabk.', 'kaabkkkba...', 'kaabkckba...', 'kaabkkkba...', '.kaaaaaabk..', '..kkaaaakk..', '....kbbk....', '.....kk.....']],
@@ -72,17 +73,8 @@
   // Filiz və külçə: rəngi config.js-dən gəlir
   DQ.itemIcon = function (id) {
     const it = DQ.ITEMS[id], o = DQ.ORES[it.ore];
+    if (it.potion) return DQ.Art.img(id, DQ.Art.potion(it.potion), 'item pot');
     const src = url('item' + id, 12, 12, g => {
-      if (it.potion) {
-        const c = rgb(DQ.POTIONS[it.potion].color), dark = rgb(DQ.POTIONS[it.potion].color, 0.55);
-        g.fillStyle = '#6b4325'; g.fillRect(4, 1, 4, 2);
-        g.fillStyle = dark; g.fillRect(5, 3, 2, 2);
-        g.fillStyle = '#f4e3c1'; g.fillRect(3, 5, 6, 6);
-        g.fillStyle = c; g.fillRect(4, 7, 4, 3);
-        g.fillStyle = '#ffffff'; g.fillRect(4, 5, 1, 2);
-        g.fillStyle = dark; g.fillRect(2, 7, 1, 3); g.fillRect(9, 7, 1, 3);
-        return;
-      }
       if (it.ingot) {
         g.fillStyle = rgb(o.color, 0.5); g.fillRect(1, 4, 10, 6);
         g.fillStyle = rgb(o.color, 0.95); g.fillRect(2, 5, 8, 4);

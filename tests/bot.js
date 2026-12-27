@@ -4,6 +4,7 @@
 require('../js/config.js');
 require('../js/world.js');
 require('../js/game.js');
+require('../js/field.js');
 const DQ = globalThis.DQ, { M, W, SURF } = DQ;
 
 function seedRandom(seed) { Math.random = DQ.rng(seed); }
@@ -91,10 +92,8 @@ function run(layers, seed, log) {
       const home = Math.hypot(s.px - DQ.HOME_X, s.py - SURF) / (g.st.speed * 0.8);
       if (g.cargoCount >= g.st.cargo * 0.97 || s.fuel < home * 1.35 + 3 || s.hull < g.st.hull * 0.45) mode = 'back';
       if (mode === 'back') {
-        const under = s.py > SURF - 6;
-        ix = DQ.HOME_X - s.px; iy = under ? SURF - 10 - s.py : 0;
-        if (s.py < SURF + 14 && Math.abs(ix) > 9) iy = s.py < SURF + 9 && s.py > SURF - 2 ? 0 : iy;
-        if (g.docked && Math.abs(ix) < 4) { mode = 'home'; maxTrip = Math.max(maxTrip, tripT); }
+        ix = DQ.HOME_X - s.px; iy = SURF - 10 - s.py;
+        if (g.docked) { mode = 'home'; maxTrip = Math.max(maxTrip, tripT); }
       } else {
         retarget -= DQ.DT;
         if (!target || retarget <= 0 || Math.hypot(target.x - s.px, target.y - s.py) < 2.5) {
@@ -103,6 +102,7 @@ function run(layers, seed, log) {
           retarget = 1.5;
         }
         ix = target.x - s.px; iy = target.y - s.py;
+        if (g.docked) { ix = 0; iy = 1; } // insan qazıcıya minir
       }
       // ilişmə yoxlaması
       stuck += DQ.DT;

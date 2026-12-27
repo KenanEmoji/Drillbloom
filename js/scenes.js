@@ -40,12 +40,6 @@
     R(x + 1, y, 8, 1, rgb(h)); R(x, y + 1, 10, 2, rgb(h, 0.95)); R(x, y + 3, 10, 3, rgb(c, 0.75)); R(x, y + 3, 10, 1, rgb(c));
   }
   function coin(x, y) { B(x - 2, y - 2, 5, 5, '#8a5a14'); B(x - 2, y - 2, 4, 5, '#f7b63c'); R(x - 1, y - 1, 1, 3, '#fff0b0'); }
-  function bottle(id, x, y) {
-    const c = rgb(DQ.POTIONS[ITEMS[id].potion].color);
-    R(x + 2, y, 4, 2, '#6b4325'); R(x + 3, y + 2, 2, 2, '#f4e3c1');
-    R(x + 1, y + 4, 6, 7, '#f4e3c1'); R(x + 2, y + 6, 4, 4, c);
-    R(x + 2, y + 5, 1, 1, '#ffffff');
-  }
 
   // --- anbar ---
   const ROW = 48; // bir rəfin hündürlüyü: qalaq, yeşik, taxta, yazı
@@ -62,7 +56,7 @@
     }
   });
   const crate = (id, h) => still(`crate${id}:${h}`, 42, 34, () => {
-    if (ITEMS[id].potion) for (let k = 0; k < Math.min(h, 4); k++) bottle(id, 5 + (k % 2) * 12, 11 - Math.floor(k / 2) * 5);
+    if (ITEMS[id].potion) for (let k = 0, n = Math.min(h, 3); k < n; k++) g.drawImage(DQ.Art.potion(ITEMS[id].potion), 14 + (k - (n - 1) / 2) * 12 - 1, k % 2 ? 1 : 3, 17, 21);
     else if (ITEMS[id].ingot) for (let k = 0; k < h; k++) { const f = k < 3 ? 0 : k < 5 ? 1 : 2; ingot(id, 5 + f * 5 + (k - [0, 3, 5][f]) * 11, 15 - f * 6); }
     else pile(id, 4, 22, 34, h);
     BOX(1, 20, 40, 13, CRATE);

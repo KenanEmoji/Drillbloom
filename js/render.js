@@ -62,6 +62,8 @@
       this.fx = [];
       this.texts = [];
       this.rockets = [];
+      this.rings = [];
+      this.hot = new Map(); // təzə obsidian: xana → yaranma vaxtı
       this.shake = 0;
       this.spin = 0; this.open = 0; this.heat = 0; // pərlərin fırlanması, açılması, qızması
       this.grow = 1; this.flash = 0;               // təkamül animasiyası
@@ -95,7 +97,7 @@
       };
       set(M.AIR, layer.tunnel); set(M.DIRT, layer.dirt); set(M.STONE, layer.stone); set(M.HARD, layer.rock);
       set(M.SAND, layer.key === 'sand' ? [232, 200, 124] : [186, 166, 130]);
-      set(M.WATER, [40, 104, 214]); set(M.LAVA, [255, 120, 30]); set(M.OBSIDIAN, [54, 38, 78]);
+      set(M.WATER, [40, 104, 214]); set(M.LAVA, [255, 120, 30]); set(M.OBSIDIAN, [42, 27, 28]);
       set(M.BEDROCK, [38, 36, 42]); set(M.SEAL, [210, 160, 50]); set(M.GRASS, [104, 150, 62]);
       ORES.forEach((o, i) => set(M.ORE + i, o.color));
       for (let v = 0; v < 4; v++) for (let k = 0; k < 3; k++) { // tunel fonu sakit olsun
@@ -103,25 +105,27 @@
       }
     }
 
+    worldX(clientX) { return this.cam.x + (clientX * this.dpr - this.canvas.width / 2 - this.sx) / this.cell; }
     toScreen(x, y) {
       return [(x - this.cam.x) * this.cell + this.canvas.width / 2 + this.sx, (y - this.cam.y) * this.cell + this.canvas.height / 2 + this.sy];
     }
 
     draw(game, dt, ui) {
       const { ctx, canvas, cell, cols, rows, cam } = this;
-      const s = game.s;
       this.time += dt;
+      if (this.map !== game.world) { this.map = game.world; this.hot.clear(); this.rings.length = 0; }
       this.palette(game.world.layer);
       this.sky = skyAt(ui.day || 0);
 
-      const tx = s.px + game.vx * 0.12 + (ui.camSide || 0), ty = s.py + game.vy * 0.12 + (ui.camShift || 0);
+      if (this.look && ((this.look.t -= dt) < 0 || !game.docked)) this.look = null; // tikilən evə baxır, sonra insana qayıdır
+      const f = game.focus, tx = (this.look ? this.look.x : f.x + f.vx * 0.12) + (ui.camSide || 0), ty = f.y + f.vy * 0.12 + (ui.camShift || 0);
       if (!cam.set || Math.hypot(tx - cam.x, ty - cam.y) > 60) { cam.x = tx; cam.y = ty; cam.set = true; }
       const q = 1 - Math.exp(-dt * 7);
       cam.x += (tx - cam.x) * q; cam.y += (ty - cam.y) * q;
       const half = canvas.width / cell / 2;
       cam.x = half * 2 > W + 8 ? W / 2 : Math.max(half - 4, Math.min(W - half + 4, cam.x));
 
-      this.shake *= Math.exp(-dt * 9);
+      this.shake *= DQ.calm() ? 0 : Math.exp(-dt * 9);
       this.sx = Math.round((Math.random() - 0.5) * this.shake * cell);
       this.sy = Math.round((Math.random() - 0.5) * this.shake * cell);
 
@@ -129,17 +133,25 @@
       const ox = Math.floor(left / cell), oy = Math.floor(top / cell);
       this.world(game, ox, oy);
       this.lctx.putImageData(this.img, 0, 0);
-      if (oy < SURF) this.base(game, ox, oy, game.world.layer.open ? this.sky.dark : 0);
+      const dark = game.world.layer.open ? this.sky.dark : 0;
+      if (oy < SURF) { this.drawTown(game, ox, oy, dark, dt); this.base(game, ox, oy, dark); }
 
       ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(this.low, 0, 0, cols, rows, ox * cell - left + this.sx, oy * cell - top + this.sy, cols * cell, rows * cell);
 
+      if (oy < SURF) this.drawStars(game, dt);
       this.drawChests(game);
       this.drawMachines(game);
-      this.drawMonster(game);
       this.drawBits(game);
+      this.drawMonster(game);
+      this.drawHose(game);
       this.drill(game, dt);
+      if (game.hose) { const [x, y, r] = this.nozzle; this.put(DQ.Art.nozzle(), x, y, { r, ax: 0.35 }); }
+      this.drawHeat(game);
+      this.drawBombs(game);
+      this.drawMan(game, dt);
+      this.drawRings(dt);
       this.drawRockets(dt);
       this.drawFx(dt, game);
       this.guide(game, ui);
@@ -211,6 +223,12 @@
             r = 226 + 29 * k; g = 62 + 128 * k * k; b = 14 + 36 * k;
             if (c[n - W] === M.AIR) { r = 255; g = 220; b = 110; }
             l = Math.max(0.12, l * 1.25 + (seen[n] ? 0.25 : 0));
+          } else if (m === M.OBSIDIAN) { // qabığın çatları əvvəl narıncı yanır, soyuduqca sönür
+            if (DQ.CRACK[((y & 63) << 6) + (x & 63)]) {
+              const h = this.hot.size ? this.obsidianHeat(n) : 0.16;
+              r = 90 + 165 * h; g = 24 + 150 * h * h; b = 16 + 40 * h;
+              if (h > 0.2) l = Math.max(l, h * (seen[n] ? 1 : 0.3)); else l *= 1.2;
+            } else if (!SOLID[c[n - W]]) { r = 90; g = 60; b = 58; }
           } else if (m === M.SEAL) {
             if (((x + y) >> 2) & 1) { r = 44; g = 34; b = 30; }
           } else if (m === M.BEDROCK) {
@@ -244,6 +262,7 @@
           if (x < 0 || x >= W) continue;
           const m = c[y * W + x];
           if (m === M.LAVA) { glow[(j >> 2) * gw + (i >> 2)] += 0.42; any = true; }
+          else if (m === M.OBSIDIAN && this.hot.size) { const h = this.obsidianHeat(y * W + x); if (h > 0.3) { glow[(j >> 2) * gw + (i >> 2)] += 0.3 * h; any = true; } }
         }
       }
       if (!any) return;
@@ -432,32 +451,13 @@
       }
     }
 
-    drawMachines(game) {
-      const { ctx, cell } = this;
-      for (const m of game.s.machines) {
-        if (m.layer !== game.s.layer) continue;
-        const [x, y] = this.toScreen(m.x + 0.5, m.y + 0.5), z = Math.max(2, cell);
-        ctx.fillStyle = m.type === 'drill' ? '#e58a42' : '#69c5bc';
-        ctx.fillRect(x - z * 0.45, y - z * 0.45, z * 0.9, z * 0.9);
-        ctx.fillStyle = '#211713'; ctx.fillRect(x - z * 0.16, y - z * 0.16, z * 0.32, z * 0.32);
-      }
-    }
-
-    drawMonster(game) {
-      const m = game.s.monster;
-      if (!m || m.layer !== game.s.layer) return;
-      const { ctx, cell } = this, [x, y] = this.toScreen(m.x, m.y), z = Math.max(4, cell * 2.4);
-      ctx.fillStyle = '#7e344f'; ctx.fillRect(x - z, y - z * 0.6, z * 2, z * 1.2);
-      ctx.fillStyle = '#ffdb71'; ctx.fillRect(x - z * 0.5, y - z * 0.15, z * 0.24, z * 0.22);
-      ctx.fillRect(x + z * 0.26, y - z * 0.15, z * 0.24, z * 0.22);
-    }
-
     drawBits(game) {
       const { ctx, cell } = this, z = Math.max(2, Math.round(cell * 0.85));
       for (const b of game.bits) {
         const [x, y] = this.toScreen(b.x, b.y);
         if (x < -9 || y < -9 || x > this.canvas.width || y > this.canvas.height) continue;
         const o = ORES[b.ore];
+        if (b.belt) { this.put(DQ.Art.lump(o.id), b.x, b.y, { k: 0.6 }); continue; }
         ctx.fillStyle = css(o.color); ctx.fillRect(x - z / 2, y - z / 2, z, z);
         ctx.fillStyle = css(o.hi); ctx.fillRect(x - z / 2, y - z / 2, z / 2, z / 2);
       }
@@ -566,8 +566,9 @@
 
     event(e, game) {
       const L = game.world.layer;
+      this.fieldEvent(e, game);
       if (e.type === 'debris') {
-        const c = e.c === M.STONE ? L.stone : e.c === M.HARD ? L.rock : e.c === M.OBSIDIAN ? [70, 50, 100] : e.c === M.GRASS ? [104, 150, 62] : e.c === M.SAND ? [220, 190, 120] : L.dirt;
+        const c = e.c === M.STONE ? L.stone : e.c === M.HARD ? L.rock : e.c === M.OBSIDIAN ? [90, 60, 58] : e.c === M.GRASS ? [104, 150, 62] : e.c === M.SAND ? [220, 190, 120] : L.dirt;
         this.burst(e.a, e.b, 1, css(c), 26, 1, 0.5, 70);
       } else if (e.type === 'spark') { this.burst(e.a, e.b, 3, '#ffe28a', 40, 0.6, 0.25, 0); this.shake = Math.max(this.shake, 0.25); }
       else if (e.type === 'steam') this.burst(e.a, e.b, 2, 'rgba(220,235,245,.6)', 8, 1.6, 0.9, -22);
@@ -583,9 +584,6 @@
       else if (e.type === 'level' && DQ.drillTier(e.a) > DQ.drillTier(e.a - 1)) this.evolve(game, DQ.drillTier(e.a - 1));
       else if (e.type === 'level') { this.text(game.s.px, game.s.py - 9, DQ.t('e_level', e.a), '#ffd25a', true); this.burst(game.s.px, game.s.py, 26, '#ffd25a', 45, 0.9, 0.7, 0); }
       else if (e.type === 'unlock') { this.burst(game.s.px, game.s.py, 72, '#d68cff', 68, 1.4, 1.2, 0); this.shake = Math.max(this.shake, 2.4); }
-      else if (e.type === 'blast') { this.burst(e.a, e.b, 40, '#ffb34e', 42, 1.2, 0.8, 24); this.shake = Math.max(this.shake, 2.2); }
-      else if (e.type === 'monsterwake') this.shake = Math.max(this.shake, 1.2);
-      else if (e.type === 'monsterlava') this.burst(e.a, e.b, 28, '#e58a42', 30, 0.9, 0.6, 18);
     }
 
     drawFx(dt) {

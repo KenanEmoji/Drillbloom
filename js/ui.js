@@ -6,7 +6,7 @@
 
   // Emalatxana sxemi: ikon hansı tərəfdədir və qazıcının harasını göstərir (vahid: radius, burun aşağı)
   const LEFT = ['engine', 'tank', 'cargo', 'magnet'], RIGHT = ['armor', 'power', 'size', 'light'];
-  const FIELD_KIT = ['sonar', 'thermal', 'recycler', 'drone'];
+  const FIELD_KIT = ['blast', 'sonar', 'thermal', 'recycler', 'drone'];
   const SPOT = { engine: [-0.2, -0.78], tank: [-0.43, -0.2], cargo: [0, -0.34], magnet: [-0.45, 0.4], armor: [0.52, -0.42], power: [0.95, -0.12], size: [1.3, 0.3], light: [0.17, 0.46] };
   const DAYS = ['auto', 'dawn', 'day', 'sunset', 'night'];
 
@@ -31,7 +31,10 @@
         const b = e.target.closest('[data-act]');
         if (b && !b.disabled) this.act(b.dataset.act, b.dataset.id);
       };
-      this.controls($('tools'));
+      $('tools').querySelectorAll('button').forEach(b => { b.insertAdjacentHTML('afterbegin', DQ.Art.img('tool' + b.dataset.id, DQ.Art.tool(b.dataset.id))); });
+      for (const id of ['tools', 'choice']) this.controls($(id));
+      $('daily').onclick = () => { this.bloom = !this.bloom; $('daily').setAttribute('aria-expanded', this.bloom); this.seen.daily = null; app.sound.event({ type: 'click' }); };
+      this.near = ''; // insanın önündə durduğu bina
       // Filizi basılı saxlayanda dalbadal atılır; barmaq qalxanda oyun saxlanılır
       $('sheet').addEventListener('pointerdown', e => {
         const b = e.target.closest('[data-act="throw"]');
@@ -92,7 +95,7 @@
     act(a, id) {
       const g = this.app.game, s = g.s;
       this.app.sound.event({ type: 'click' });
-      if (a === 'tab') this.open(this.tab === id ? null : id);
+      if (a === 'tab') { this.open(this.tab === id ? null : id); if (this.tab === id) this.visit(id); }
       else if (a === 'close') this.open(null);
       else if (a === 'sellall') { this.coins(Object.keys(s.store).filter(k => !s.keep[k])); if (g.sellAll() && s.tut === 3) s.tut = 4; }
       else if (a === 'sell' || a === 'sell10') { this.coins([id]); if (g.sell(id, false, a === 'sell' ? undefined : 10) && s.tut === 3) s.tut = 4; }
@@ -121,7 +124,7 @@
       else if (a === 'startExpedition') g.startExpedition();
       else if (a === 'returnExpedition') g.returnExpedition();
       else if (a === 'chooseExpeditionPower') {
-        if (g.chooseExpeditionPower(id)) { this.app.paused = false; this.modal(); }
+        g.chooseExpeditionPower(id);
       }
       else if (a === 'skin') s.skin = id;
       else if (a === 'travel') { this.travel(+id); return; }
@@ -156,14 +159,35 @@
       el.scrollTop = next ? next.offsetTop + next.parentNode.offsetTop + next.offsetHeight + 130 - el.clientHeight : 0;
     }
 
+    // Düymə ilə açılan panelin binasına insan özü gedir
+    visit(tab) {
+      const g = this.app.game, d = DQ.DOORS.find(q => q[2] === tab);
+      if (d && g.docked && g.man && g.man.near !== tab) g.goal = { x: (d[0] + d[1]) / 2, enter: false };
+    }
+    // Binanın önündə dayananda paneli açılır, uzaqlaşanda bağlanır
+    doors() {
+      const m = this.app.game.man, near = m && m.phase === 'walk' && m.moved ? m.near : '';
+      if (near !== this.near) {
+        if (this.auto && this.tab === this.near) this.open(null);
+        this.near = near; this.auto = false; this.armed = !!near;
+      }
+      if (!this.armed || m.rest < 0.18) return;
+      this.armed = false;
+      if (!this.tab) { this.open(near); this.auto = true; }
+    }
+
     set(id, v, fn) { if (this.seen[id] !== v) { this.seen[id] = v; fn($(id), v); } }
 
     frame(dt) {
       const g = this.app.game, s = g.s, st = g.st;
-      if (s.expedition.pending.length && !this.app.menu.page) { this.app.paused = true; this.modal(); }
-      $('tools').hidden = g.docked || this.app.paused;
-      const dynamite = $('tools').querySelector('[data-live="dynamite"]');
-      if (dynamite) dynamite.textContent = String(s.tools.dynamite);
+      this.set('tools', g.docked || this.app.paused || s.expedition.pending.length > 0, (e, v) => { e.hidden = v; });
+      if (!g.docked) {
+        const [bomb, hose, belt, rig] = $('tools').children, badge = (b, v, off) => { if (b.lastChild.textContent !== v) b.lastChild.textContent = v; b.classList.toggle('off', off); };
+        badge(bomb, String(s.tools.dynamite), !s.tools.dynamite);
+        hose.setAttribute('aria-pressed', !!g.hose);
+        badge(belt, DQ.money(DQ.MACHINE.conveyor), s.money < DQ.MACHINE.conveyor);
+        badge(rig, DQ.money(DQ.MACHINE.drill), s.money < DQ.MACHINE.drill);
+      }
       const text = (e, v) => { e.textContent = v; }, width = (e, v) => { e.style.transform = `scaleX(${v})`; };
       const ratio = v => Math.round(Math.max(0, Math.min(1, v)) * 200) / 200;
       this.set('depth', String(Math.floor(g.depth + (g.docked ? 0 : DQ.layerOffset(s.layer)))), text);
@@ -177,6 +201,10 @@
       this.set('hulltxt', String(Math.ceil(s.hull)), text);
       this.set('cargobar', ratio(g.cargoCount / st.cargo), width);
       this.set('cargotxt', g.cargoCount + '/' + st.cargo, text);
+      const loud = s.monster ? 'wake' : s.noise > 66 ? 'loud' : s.noise > 33 ? 'mid' : '';
+      this.set('noiserow', g.docked || !g.wormHere ? null : loud, (e, v) => { e.hidden = v === null; e.dataset.k = v || ''; });
+      this.set('noisebar', ratio(s.noise / DQ.WORM.limit), width);
+      this.set('noisetxt', Math.round(s.noise) + '%', text);
       const low = !g.docked && s.fuel < st.fuel * 0.3;
       const orderUrgent = !g.docked && s.order && s.order.until - s.play <= 30 && s.order.until > s.play;
       this.set('vignette', s.hull < st.hull * 0.5 && g.inLava ? 'burn' : low ? 'low' : orderUrgent ? 'urgent' : '', (e, v) => { e.className = v; });
@@ -188,12 +216,17 @@
       const o = g.docked ? null : s.order; // qazanda sifariş göstəricilərin altındadır
       this.set('want', o ? this.wants(o, true) + `<em class="${o.until - s.play < 30 ? 'late' : ''}">${clock(o.until - s.play)}</em>` : '', (e, v) => { e.innerHTML = v; e.hidden = !v; e.classList.toggle('urgent', !!orderUrgent); });
       const daily = s.daily;
-      const dailyText = `${t('daily')}: ${t('daily_' + daily.id)} · ${daily.complete ? t('dailyDone') : daily.progress + '/' + daily.goal} · ${t('daily_streak', daily.streak)}`;
-      this.set('daily', dailyText, (e, v) => { e.textContent = v; });
+      const open = DQ.petals(daily), task = `${t('daily_' + daily.id)} · ${daily.complete ? t('dailyDone') : daily.progress + '/' + daily.goal}`;
+      this.set('daily', [task, daily.streak, open].join(), e => {
+        e.classList.toggle('open', !!this.bloom);
+        e.lastChild.textContent = this.bloom ? [t('daily'), task, t('daily_streak', daily.streak), open === 6 && !daily.complete ? t('dailyWeek') : t('dailyLeft', open === 7 ? 7 : 7 - open)].join('\n') : task;
+        DQ.flower($('flower'), daily, this.bloom ? 116 : 40);
+      });
 
-      const tut = s.tut < 5 ? 'tut' + s.tut : '';
+      const tut = g.docked && !s.rode && (s.tut === 0 || s.tut > 4) ? 'tutWalk' : s.tut < 5 ? 'tut' + s.tut : '';
       this.set('hint', tut + DQ.lang, e => { e.textContent = tut ? t(tut) : ''; e.hidden = !tut; });
 
+      this.doors();
       if (this.tab && g.docked) { if (this.tab === 'shop') this.doll(dt); else this.paint(dt); }
 
       // Canlı rəqəmlər: siyahını yenidən qurmadan, düymələr itməsin deyə
@@ -350,7 +383,7 @@
         engine: x => (x.speed / DQ.CPM).toFixed(1), size: x => (x.radius * 2 / DQ.CPM).toFixed(1), magnet: x => (x.magnet / DQ.CPM).toFixed(1),
         light: x => (x.light / DQ.CPM).toFixed(1), armor: x => x.hull, furnace: x => Math.round(x.smelt * 60),
         sonar: x => x.sonar ? x.sonar + 'm' : '—', thermal: x => Math.round(x.heat * 100) + '%',
-        recycler: x => Math.round((1 - x.fuelUse) * 100) + '%', drone: x => x.cargo,
+        recycler: x => Math.round((1 - x.fuelUse) * 100) + '%', drone: x => x.cargo, blast: x => (x.blast * 2 / DQ.CPM).toFixed(1),
       }[id];
       const next = full ? '' : `<i>→</i><strong>${f(DQ.stats(Object.assign({}, g.s.up, { [id]: lv + 1 }), g.s.lv, g.s.prestige))}</strong>`;
       return `<div class="pick">${icon(id)}<div class="grow"><b>${t('up_' + id)}</b><small>${t('up_' + id + '_d')}</small></div><div class="fx n">${f(g.st)}${next}</div></div>
@@ -498,7 +531,7 @@
         <div class="split"><span>${t('expeditionPay')}</span><b>×${e.multiplier}</b></div>
         ${powers}
         ${e.active
-          ? `<p class="note">${t('expeditionActive')}</p><button class="wide" data-act="returnExpedition" ${g.docked && !e.pending.length ? '' : 'disabled'}>${t('returnExpedition')}</button>`
+          ? `<p class="note">${t('expeditionActive')}</p><button class="wide" data-act="returnExpedition" ${g.docked ? '' : 'disabled'}>${t('returnExpedition')}</button>`
           : `<button class="wide" data-act="startExpedition" ${g.docked ? '' : 'disabled'}>${t('startExpedition')}</button>`}
       </div>`;
     }
@@ -506,10 +539,11 @@
     tab_factory() {
       const g = this.app.game, s = g.s;
       return `<div class="foot"><p class="note">${t('factoryInfo')}</p>
+        <div class="split"><span>${t('dynamite')}</span><b>${s.tools.dynamite}</b></div>
         <div class="split"><span>${t('conveyor')}</span><b>${s.machines.filter(m => m.type === 'conveyor').length}</b></div>
         <div class="split"><span>${t('autoDrill')}</span><b>${s.machines.filter(m => m.type === 'drill').length}</b></div>
-        <p class="note">${t('factoryCosts')}</p>
-        <button class="wide" data-act="buyDynamite" ${g.docked && s.money >= 250 ? '' : 'disabled'}>${t('buyDynamite')}</button></div>`;
+        <p class="note">${t('machinesHere', s.machines.length, DQ.MACHINE.max)} · ${t('factoryCosts')}</p>
+        <button class="wide" data-act="buyDynamite" ${g.docked && s.money >= DQ.BOMB.price ? '' : 'disabled'}>${t('buyDynamite')}</button></div>`;
     }
 
     tab_town() {
@@ -550,13 +584,6 @@
     panel() { if (this.app.menu.page) this.app.menu.render(); else this.modal(); }
     modal() {
       const m = $('modal'), on = this.app.paused && !this.app.menu.page;
-      const e = this.app.game.s.expedition;
-      if (e.pending.length) {
-        m.hidden = false;
-        m.innerHTML = `<div class="card" role="dialog" aria-label="${t('expeditionChoice')}"><h2>${t('expeditionChoice')}</h2>
-          ${e.pending.map(id => `<button class="wide" data-act="chooseExpeditionPower" data-id="${id}"><b>${t('expPower_' + id)}</b><small>${t('expPower_' + id + '_desc')}</small></button>`).join('')}</div>`;
-        return;
-      }
       m.hidden = !on;
       m.innerHTML = on ? `<div class="card settings-card" role="dialog" aria-label="${t('settings')}"><h2>${t('settings')}</h2>
         ${this.settingsRows()}
@@ -598,11 +625,10 @@
       while (box.children.length > 3) box.firstChild.remove();
       setTimeout(() => d.remove(), 3200);
     }
-    banner(a, b, kind) {
+    banner(a, b) {
       const e = $('banner');
       e.innerHTML = '<small></small><b></b>';
       e.firstChild.textContent = a; e.lastChild.textContent = b;
-      e.classList.toggle('story', kind === 'story');
       e.classList.remove('play'); void e.offsetWidth; e.classList.add('play');
     }
 
@@ -615,13 +641,11 @@
       else if (e.type === 'sold') this.toast(t('e_sold', DQ.money(e.a)), 'good');
       else if (e.type === 'delivered') this.toast(t('e_delivered', e.a));
       else if (e.type === 'quota') this.toast(t('e_quota'), 'good');
-      else if (e.type === 'daily') this.toast(t('e_daily', DQ.money(e.a)), 'good');
       else if (e.type === 'won') this.toast(t('e_won'), 'good');
       else if (e.type === 'prestige') this.toast(t('e_prestige', e.a), 'good');
       else if (e.type === 'home' && e.a === 'dead') this.toast(t('e_dead'), 'warn');
       else if (e.type === 'home' && e.a === 'rescue') this.toast(t('e_rescue', e.b), 'warn');
       else if (e.type === 'level' && DQ.drillTier(e.a) > DQ.drillTier(e.a - 1) && ![10, 20, 30].includes(e.a)) this.banner(t('e_evolve', e.a), t('tier' + DQ.drillTier(e.a)));
-      else if (e.type === 'unlock') this.banner(t('e_unlock', e.a), t('tier' + DQ.drillTier(e.a)));
       else if (e.type === 'order') this.toast(t('e_order'));
       else if (e.type === 'orderdone') this.toast(t('e_orderdone', DQ.money(e.a)), 'good');
       else if (e.type === 'orderlate') this.toast(t('e_orderlate'), 'warn');
@@ -633,20 +657,17 @@
         if (e.a === 'tremor') this.app.view.shake = 5;
         this.toast(t('e_event_' + e.a), 'good');
       }
-      else if (e.type === 'expeditionchoice') { this.app.paused = true; this.modal(); }
       else if (e.type === 'expeditionstart') this.toast(t('e_expeditionstart'), 'good');
       else if (e.type === 'expeditionreturn') this.toast(t('e_expeditionreturn', DQ.money(e.a)), 'good');
       else if (e.type === 'expeditionlost') this.toast(t('e_expeditionlost'), 'warn');
-      else if (e.type === 'expeditionpower') this.toast(t('e_expeditionpower', t('expPower_' + e.a)), 'good');
-      else if (e.type === 'blast') { this.app.view.shake = Math.max(this.app.view.shake, 2); this.toast(t('e_blast')); }
-      else if (e.type === 'pipe') this.toast(t('e_pipe'), 'good');
+      else if (e.type === 'hose' && e.a < 0) this.toast(t('e_hoselost'), 'warn');
       else if (e.type === 'monsterwake') this.toast(t('e_monsterwake'), 'warn');
       else if (e.type === 'monsterlava') this.toast(t('e_monsterlava'), 'good');
+      else if (e.type === 'monstergone') this.toast(t('e_monstergone'), 'good');
       else if (e.type === 'machine') this.toast(t('e_machinebuilt'), 'good');
       else if (e.type === 'resident') this.toast(t('e_resident', e.a), 'good');
-      else if (e.type === 'chest') this.banner(t('chest'), e.a === 'money' ? '+' + DQ.money(e.b) : e.a === 'potion' ? t('c_potion', DQ.itemName(e.b)) : t('c_' + e.a, e.b));
+      else if (e.type === 'chest' && e.d !== 'rare') this.banner(t('chest'), e.a === 'money' ? '+' + DQ.money(e.b) : e.a === 'potion' ? t('c_potion', DQ.itemName(e.b)) : t('c_' + e.a, e.b));
       else if (e.type === 'promo') { this.banner('+$' + e.a, e.b); this.app.save(); }
-      else if (e.type === 'layer') this.banner(t('layerN', e.a + 1), t('story_' + DQ.getLayer(e.a).key), 'story');
       else if (e.type === 'smelted' && this.tab === 'furnace' && this.ping <= 0) {
         this.ping = 0.25;
         this.bits.push({ k: 'ingot', id: e.b, t: 0 });

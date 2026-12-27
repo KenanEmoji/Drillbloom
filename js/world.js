@@ -245,8 +245,7 @@
             const n = c[i - 1] === M.WATER ? i - 1 : c[i + 1] === M.WATER ? i + 1
               : c[i - W] === M.WATER ? i - W : c[i + W] === M.WATER ? i + W : -1;
             if (n >= 0) {
-              c[i] = M.OBSIDIAN; c[n] = M.AIR;
-              if (this.reactions.length < 40) this.reactions.push(x, y);
+              this.crust(x, y); c[n] = M.AIR;
               continue;
             }
             if (r() > 0.3) continue; // lava özlüdür
@@ -255,6 +254,14 @@
         }
         if (!found) this.live[y] = 0;
       }
+    }
+
+    // Su dəyən lava 3-5 xana qalınlıqda bərkiyir: üstündən keçmək olan körpü alınır
+    crust(x, y) {
+      const c = this.c, i = y * W + x;
+      c[i] = M.OBSIDIAN;
+      for (let k = 1; k < 3 + hash2(x >> 1, y >> 3, 9) * 3 && c[i + k * W] === M.LAVA; k++) c[i + k * W] = M.OBSIDIAN;
+      if (this.reactions.length < 80) this.reactions.push(x, y);
     }
 
     loose(i) { const m = this.c[i]; return m === M.AIR || m === M.WATER || m === M.LAVA; }

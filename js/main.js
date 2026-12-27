@@ -23,12 +23,16 @@
       this.view.onSound = type => this.sound.event({ type });
       this.ui = new DQ.UI(this);
       this.menu = new DQ.Menu(this);
+      this.stage = new DQ.Stage(this);
       this.paused = true;
       this.menu.go('main');
       this.applySettings();
       this.input();
       this.offline();
-      const frame = now => { this.frame(now); requestAnimationFrame(frame); };
+      const frame = now => { // bir kadrdakı xəta oyunu dondurmasın
+        requestAnimationFrame(frame);
+        try { this.frame(now); } catch (e) { if (this.broke !== String(e)) { this.broke = String(e); console.error(e); } }
+      };
       requestAnimationFrame(frame);
     }
 
@@ -60,7 +64,8 @@
     reset() {
       try { localStorage.removeItem(KEY); } catch (e) { /* yaddaş bağlıdırsa silinəcək heç nə yoxdur */ }
       this.game = new DQ.Game();
-      this.view.cam.set = false;
+      this.view.cam.set = false; this.view.built = undefined;
+      this.stage.reset();
       this.ui.seen = {};
       this.settings(false);
       this.ui.open(null);
@@ -82,6 +87,7 @@
       this.menu.go(null);
       this.settings(false);
       this.last = 0;
+      if (this.game.s.play < 1) this.stage.tell(this.game.s.layer);
       if (this.made) { this.ui.toast(DQ.t('e_offline', this.made), 'good'); this.made = 0; }
     }
     toMenu() {
@@ -125,7 +131,8 @@
       const c = document.getElementById('game');
       c.addEventListener('pointerdown', e => {
         if (this.drag || (e.pointerType === 'mouse' && e.button)) return;
-        this.drag = { id: e.pointerId, mouse: e.pointerType === 'mouse', x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
+        if (this.stage.blocking) return;
+        this.drag = { id: e.pointerId, tap: !this.ui.tab && performance.now(), sx: e.clientX, sy: e.clientY, mouse: e.pointerType === 'mouse', x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
         try { c.setPointerCapture(e.pointerId); } catch (err) { /* göstərici artıq buraxılıb */ }
         if (this.ui.tab) this.ui.open(null);
       });
@@ -139,7 +146,13 @@
         }
       });
       const up = e => { if (this.drag && this.drag.id === e.pointerId) this.drag = null; };
-      c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+      c.addEventListener('pointerup', e => {
+        const d = this.drag;
+        up(e);
+        // Yer üstündə qısa toxunuş: insan ora gedir, qazıcıya toxunanda içinə girir
+        if (d && d.id === e.pointerId && d.tap && performance.now() - d.tap < 350 && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 12) this.game.walkTo(this.view.worldX(e.clientX));
+      });
+      c.addEventListener('pointercancel', up);
       c.addEventListener('contextmenu', e => e.preventDefault());
 
       window.addEventListener('pointerdown', () => { this.sound.unlock(); this.menu.keys = false; }, true);
@@ -152,6 +165,9 @@
           return;
         }
         if (e.code === 'Escape') { if (this.ui.tab) this.ui.open(null); else this.settings(!this.paused); return; }
+        if (this.stage.blocking) return;
+        const tool = /^Digit[1-4]$/.test(e.code) && !e.repeat && e.target.tagName !== 'INPUT' && document.querySelectorAll('#tools button')[e.code[5] - 1];
+        if (tool && !document.getElementById('tools').hidden) { tool.click(); return; }
         if (/^Arrow|^Key[WASD]$/.test(e.code) && e.target.tagName !== 'INPUT') { this.keys[e.code] = true; e.preventDefault(); }
       });
       window.addEventListener('keyup', e => { this.keys[e.code] = false; });
@@ -170,7 +186,7 @@
       let y = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
       const d = this.drag;
       if (d && d.mouse) { // siçan: qazıcı göstəriciyə tərəf gedir
-        const v = this.view, p = v.toScreen(this.game.s.px, this.game.s.py);
+        const v = this.view, f = this.game.focus, p = v.toScreen(f.x, f.y);
         x = d.x1 - p[0] / v.dpr; y = d.y1 - p[1] / v.dpr;
         const n = Math.hypot(x, y), k2 = Math.min(1, Math.max(0, n - 8) / 45);
         x = n ? x / n * k2 : 0; y = n ? y / n * k2 : 0;
@@ -190,13 +206,14 @@
       const dayPlay = g.s.play + (menu ? (this.menu.time + dt) * 2 : 0);
       const scene = { song: this.set.song, menu, day: this.displayDay(DQ.dayTime(this.set.day, dayPlay), dt) };
       if (scene.menu) { this.menu.frame(dt, scene.day); this.sound.frame(g, dt, false, scene); this.heard = null; return; }
-      if (!this.paused) {
+      const run = !this.paused && !this.stage.blocking;
+      if (run) {
         this.acc = Math.min(this.acc + dt, 5 * DQ.DT);
         while (this.acc >= DQ.DT) { this.acc -= DQ.DT; this.step(); }
         this.saveT += dt;
         if (this.saveT > 12) { this.saveT = 0; this.save(); }
       }
-      this.view.draw(g, this.paused ? 0 : dt, {
+      this.view.draw(g, run ? dt : 0, {
         day: scene.day,
         stick: this.drag && !this.drag.mouse ? this.drag : null,
         guide: g.s.fuel < g.st.fuel * 0.35 || g.cargoCount >= g.st.cargo || (g.s.tut === 2),
@@ -205,7 +222,8 @@
         camShift: g.docked && window.innerHeight > window.innerWidth ? (this.ui.tab ? 36 : 12) : 0,
       });
       this.ui.frame(dt);
-      this.sound.frame(g, dt, !this.paused, scene);
+      this.stage.frame(this.paused ? 0 : dt);
+      this.sound.frame(g, dt, run, scene);
       const song = this.sound.playing;
       if (song && song !== this.heard) { this.heard = song; if (!this.paused) this.ui.toast('♪ ' + DQ.t('song_' + song)); }
     }
@@ -224,11 +242,12 @@
       if (!list.length) return;
       g.events = [];
       for (const e of list) {
-        this.view.event(e, g); this.sound.event(e); this.ui.event(e);
+        this.view.event(e, g); this.sound.event(e); this.ui.event(e); this.stage.event(e);
         if (this.set.vibro && navigator.vibrate) {
           if (e.type === 'level') navigator.vibrate(40);
           else if (e.type === 'unlock') navigator.vibrate([45, 35, 90]);
-          else if (e.type === 'boom') navigator.vibrate([80, 40, 160]);
+          else if (e.type === 'boom' || e.type === 'blast' || e.type === 'monsterhit') navigator.vibrate([80, 40, 160]);
+          else if (e.type === 'monsterwake' || e.type === 'rareore') navigator.vibrate([60, 40, 60]);
         }
         if (e.type === 'home') this.view.cam.set = false;
         if (e.type === 'dock' || e.type === 'quota' || e.type === 'layer' || e.type === 'chest' || e.type === 'daily') this.saveT = 99;

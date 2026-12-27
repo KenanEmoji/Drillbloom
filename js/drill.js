@@ -200,5 +200,6 @@
     ctx.drawImage(s, Math.round(x - z / 2), Math.round(y - z / 2), z, z);
   }
 
-  DQ.Drill = { LOOKS, sprite, draw };
+  const bladeCount = tier => ROWS[tier].reduce((n, r) => n + r.n, 0);
+  DQ.Drill = { LOOKS, sprite, draw, bladeCount };
 })(globalThis.DQ = globalThis.DQ || {});

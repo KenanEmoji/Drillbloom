@@ -22,21 +22,31 @@
   <div class="gauge" id="fuelrow"><span data-i="fuel" data-l="fuel" role="img"></span><div class="bar"><div class="fill" id="fuelbar"></div></div><em id="fueltxt"></em></div>
   <div class="gauge" id="cargorow"><span data-i="load" data-l="cargo" role="img"></span><div class="bar"><div class="fill cargo" id="cargobar"></div></div><em id="cargotxt"></em></div>
   <div class="gauge"><span data-i="hull" data-l="hull" role="img"></span><div class="bar"><div class="fill hull" id="hullbar"></div></div><em id="hulltxt"></em></div>
+  <div class="gauge" id="noiserow" hidden><span data-i="sound" data-l="noise" role="img"></span><div class="bar cells"><div class="fill" id="noisebar"></div></div><em id="noisetxt"></em></div>
   <div id="want" data-l="order" hidden></div>
-  <div id="daily"></div>
+  <button id="daily" aria-expanded="false"><canvas id="flower"></canvas><span></span></button>
 </section>
 
 <section id="right"><b id="money" class="n"></b><div class="col"><button id="gear" data-l="settings"></button><button id="mapbtn" data-l="quota" hidden></button></div></section>
 
+<div id="haul" hidden><b class="n"></b></div>
+<canvas id="deep" data-l="expeditionDepth" role="img" hidden></canvas>
+<canvas id="heat" data-l="lavaHeat" role="img"></canvas>
+<div id="angry" hidden><canvas></canvas><p></p></div>
+
 <div id="toasts" aria-live="polite"></div>
 <div id="banner"></div>
 <div id="hint"></div>
-<section id="tools" hidden aria-label="Mining tools">
-  <button data-act="useTool" data-id="dynamite"><span data-t="dynamite"></span> <b data-live="dynamite"></b></button>
-  <button data-act="useTool" data-id="pipe"><span data-t="pipe"></span></button>
-  <button data-act="placeMachine" data-id="conveyor"><span data-t="conveyor"></span></button>
-  <button data-act="placeMachine" data-id="drill"><span data-t="autoDrill"></span></button>
+<section id="tools" hidden data-l="fieldKit">
+  <button data-act="useTool" data-id="dynamite"><span data-t="dynamite"></span><b></b></button>
+  <button data-act="useTool" data-id="pipe" aria-pressed="false"><span data-t="pipe"></span></button>
+  <button data-act="placeMachine" data-id="conveyor"><span data-t="conveyor"></span><b></b></button>
+  <button data-act="placeMachine" data-id="drill"><span data-t="autoDrill"></span><b></b></button>
 </section>
+
+<section id="choice" hidden><h2></h2><div></div></section>
+<section id="cine" role="status" hidden><i></i><div><b></b><p></p></div></section>
+<canvas id="stage" hidden></canvas>
 
 <section id="base"><div id="sheet"></div><div id="dock"></div></section>
 <div id="modal" hidden></div>
@@ -45,17 +55,21 @@
 <script src="js/config.js"></script>
 <script src="js/world.js"></script>
 <script src="js/game.js"></script>
+<script src="js/field.js"></script>
 <script src="js/lang.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/drill.js"></script>
 <script src="js/icons.js"></script>
+<script src="js/art.js"></script>
 <script src="js/render.js"></script>
+<script src="js/fieldview.js"></script>
 <script src="js/logo.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/music.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/stage.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

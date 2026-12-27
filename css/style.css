@@ -24,6 +24,7 @@ button:disabled { cursor: default; }
 em, i { font-style: normal; }
 .px { image-rendering: pixelated; width: 27px; height: 27px; flex: none; display: block; }
 .px.item { width: 36px; height: 36px; }
+.px.pot { object-fit: contain; }
 /* yalnız rəqəmlər üçün piksel şrift; ölçü 10-un misli olsun ki, piksellər tam düşsün */
 .n { font-family: "DQ Num", "Segoe UI", Roboto, system-ui, sans-serif; font-weight: 400; font-size: 20px; line-height: 1; white-space: nowrap; }
 
@@ -36,7 +37,7 @@ em, i { font-style: normal; }
 @keyframes pulse { from { opacity: .15; } to { opacity: 1; } }
 
 /* göstəricilər */
-#hud { position: fixed; top: calc(12px + var(--top)); left: 12px; width: 224px; padding: 12px 14px; pointer-events: none; text-shadow: 0 2px 0 rgba(0, 0, 0, .65); display: grid; gap: 8px; background: linear-gradient(145deg, rgba(14, 27, 35, .9), rgba(20, 31, 37, .72)); clip-path: var(--cut); filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .32)); }
+#hud { position: fixed; top: calc(12px + var(--top)); left: 12px; width: 224px; padding: 12px 14px; pointer-events: none; text-shadow: 0 2px 0 rgba(0, 0, 0, .65); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; background: linear-gradient(145deg, rgba(14, 27, 35, .9), rgba(20, 31, 37, .72)); clip-path: var(--cut); filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .32)); }
 .where { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
 #depth { font-size: 32px; color: var(--ink); text-shadow: 0 2px 0 #111820, 0 0 14px rgba(255, 198, 110, .2); }
 .where small { font-size: 17px; margin-left: -4px; }
@@ -58,7 +59,56 @@ em, i { font-style: normal; }
 #want em { color: var(--dim); }
 #want em.late { color: #ff9a78; }
 #want.urgent { color: #ff9a78; animation: pulse .45s infinite alternate; }
-#daily { max-width: 230px; color: var(--amber); font-size: 12px; line-height: 1.3; }
+#daily { display: flex; align-items: center; gap: 8px; width: max-content; max-width: 100%; min-height: 40px; color: var(--amber); font-size: 12px; font-weight: 600; line-height: 1.35; text-align: left; white-space: pre-line; text-shadow: inherit; pointer-events: auto; }
+#daily.open { display: grid; justify-items: center; justify-self: center; gap: 4px; font-size: 13px; text-align: center; }
+#daily span { min-width: 0; }
+#flower { flex: none; display: block; }
+/* səs göstəricisi: 12 xana, yaşıldan qırmızıya */
+.cells { position: relative; }
+.cells::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 12 - 2px), #0a1319 calc(100% / 12 - 2px) calc(100% / 12)); }
+#noisebar { background: #7fc25a; box-shadow: none; }
+#noiserow[data-k="mid"] #noisebar { background: #f7b63c; }
+#noiserow[data-k="loud"] #noisebar, #noiserow[data-k="wake"] #noisebar { background: #ff5a3a; }
+#noiserow[data-k="loud"] em, #noiserow[data-k="wake"] em { color: #ff9a78; }
+#noiserow[data-k="wake"] .px { animation: pulse .3s infinite alternate; }
+
+/* ekspedisiya: yükün hesabı və dərinlik xətti; solda lava termometri */
+#haul { position: fixed; top: calc(78px + var(--top)); right: 12px; padding: 8px 12px; background: rgba(14, 27, 35, .9); clip-path: var(--cut-s); color: #ffe29a; pointer-events: none; }
+#haul b { font-size: 20px; }
+#deep { position: fixed; top: calc(120px + var(--top)); right: 12px; pointer-events: none; transform-origin: top right; }
+#heat { position: fixed; left: 12px; bottom: calc(92px + var(--bottom)); pointer-events: none; opacity: 0; transition: opacity .3s; }
+#heat.on { opacity: 1; }
+
+/* əsəbi müştəri: künc portreti və danışıq köpüyü */
+#angry { position: fixed; right: 12px; bottom: calc(92px + var(--bottom)); display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; pointer-events: none; z-index: 2; }
+#angry canvas { display: block; }
+#angry p { position: relative; margin: 0; padding: 8px 14px; background: #fff6df; color: #2a1a14; font-size: 15px; font-weight: 700; clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 8px) 4px, calc(100% - 8px) calc(50% - 7px), 100% 50%, calc(100% - 8px) calc(50% + 7px), calc(100% - 8px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); padding-right: 22px; }
+#angry[data-mood="2"] p { background: #ffd0c0; color: #7a1a10; }
+
+/* güc seçimi: kristallar qazıcının ətrafında */
+#choice { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+#choice h2 { position: absolute; top: calc(13vh + var(--top)); left: 0; right: 0; text-align: center; font-size: clamp(24px, 7vw, 34px); font-weight: 800; color: #ffe29a; text-shadow: 0 3px 0 #1a0f14, 0 0 18px rgba(20, 12, 10, .9), 2px 0 0 #1a0f14, -2px 0 0 #1a0f14; }
+body:has(#choice:not([hidden])) :is(#hud, #right, #toasts, #haul, #deep, #angry) { opacity: 0; } /* seçim vaxtı diqqət kristallardadır */
+#choice button { position: absolute; top: 0; left: 0; width: 104px; display: grid; grid-template-rows: 96px auto auto; justify-items: center; gap: 2px; pointer-events: auto; text-shadow: 0 2px 0 #1a0f14, 0 0 8px #1a0f14, 1px 0 0 #1a0f14, -1px 0 0 #1a0f14; }
+#choice button > * { grid-column: 1; }
+#choice .gem { grid-row: 1; width: 72px; height: 96px; filter: drop-shadow(0 0 10px rgba(255, 255, 255, .35)); transition: transform .12s; }
+#choice .sign { position: relative; grid-row: 1; align-self: center; width: 36px; height: 36px; }
+#choice b { font-size: 15px; line-height: 1.1; }
+#choice small { font-size: 12px; color: #f4e3c1; }
+#choice button:hover .gem, #choice button:focus-visible .gem { transform: scale(1.12); }
+#choice button:active .gem { transform: scale(.94); }
+
+/* qatın hekayəsi: qara zolaqlar bağlanır, cümlə yazılır */
+#cine { --k: 0; position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+#cine > * { position: absolute; left: 0; right: 0; background: #050304; pointer-events: auto; }
+#cine > i { top: 0; height: calc(11vh + var(--top)); transform: translateY(calc((var(--k) - 1) * 101%)); }
+#cine > div { bottom: 0; min-height: calc(19vh + var(--bottom)); padding: 14px 20px calc(16px + var(--bottom)); display: grid; align-content: center; justify-items: center; gap: 6px; text-align: center; transform: translateY(calc((1 - var(--k)) * 101%)); }
+#cine b { color: var(--amber); font-size: 15px; }
+#cine p { margin: 0; min-height: 2.6em; max-width: 34em; font-size: clamp(18px, 4.6vw, 26px); line-height: 1.3; }
+
+/* bütöv ekran səhnələri: nadir tapıntı, çertyoj, çiçək */
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; }
+#stage.block { pointer-events: auto; cursor: pointer; }
 .want { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .want .px.item { width: 24px; height: 24px; }
 .want.ok { color: var(--moss); }
@@ -81,17 +131,25 @@ em, i { font-style: normal; }
 #banner { position: fixed; top: 30%; left: 0; right: 0; text-align: center; pointer-events: none; opacity: 0; text-shadow: 0 4px 0 rgba(0, 0, 0, .6); }
 #banner small { display: block; font-size: 18px; color: var(--amber); }
 #banner b { font-size: clamp(34px, 8vw, 68px); line-height: 1; font-weight: 800; }
-#banner.story b { max-width: 90vw; margin: auto; font-size: clamp(20px, 4vw, 36px); line-height: 1.2; }
 #banner.play { animation: banner 3s ease-out; }
 @keyframes banner { 0% { opacity: 0; transform: translateY(24px); } 14%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
-#hint { position: fixed; left: 50%; bottom: calc(64px + var(--bottom)); transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; background: linear-gradient(100deg, #ffd88f, var(--amber)); color: #1c2830; padding: 10px 18px; clip-path: var(--cut-s); pointer-events: none; font-size: 15px; box-shadow: 0 6px 24px rgba(255, 183, 87, .24); }
+#hint { position: fixed; left: 50%; bottom: calc(88px + var(--bottom)); transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; background: linear-gradient(100deg, #ffd88f, var(--amber)); color: #1c2830; padding: 10px 18px; clip-path: var(--cut-s); pointer-events: none; font-size: 15px; box-shadow: 0 6px 24px rgba(255, 183, 87, .24); }
 
-#tools { position: fixed; left: 8px; right: 8px; bottom: calc(10px + var(--bottom)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; z-index: 2; pointer-events: none; }
-#tools[hidden] { display: none; }
-#tools button { min-width: 0; min-height: 44px; padding: 4px 3px; border: 1px solid rgba(255, 210, 130, .22); background: linear-gradient(180deg, rgba(73, 49, 38, .96), rgba(38, 26, 22, .96)); box-shadow: inset 0 1px rgba(255, 235, 190, .16), 0 2px 0 rgba(0, 0, 0, .35); clip-path: var(--cut-s); font-size: 11.5px; line-height: 1.05; white-space: normal; pointer-events: auto; }
-#tools button b { font-size: 12px; margin-left: 2px; }
-#tools button:active { filter: brightness(1.2); transform: translateY(1px); }
+/* alət paneli: mis çərçivə, içi tünd metal, küncdə say və ya qiymət */
+#tools { position: fixed; left: 50%; width: min(420px, calc(100vw - 16px)); transform: translateX(-50%); bottom: calc(10px + var(--bottom)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; z-index: 2; pointer-events: none; }
+#tools button { position: relative; isolation: isolate; min-width: 0; min-height: 68px; padding: 7px 5px 6px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 11.5px; line-height: 1.05; pointer-events: auto; }
+#tools button::before, #tools button::after { content: ""; position: absolute; clip-path: var(--cut-s); }
+#tools button::before { inset: 0; z-index: -2; background: linear-gradient(180deg, #ffc498, #a5602c 12%, #a5602c 82%, #6d3a16); }
+#tools button::after { inset: 4px; z-index: -1; background: radial-gradient(ellipse at 50% 38%, rgba(255, 170, 90, .26), transparent 70%), #201512; box-shadow: inset 0 0 0 1px rgba(255, 196, 152, .16); }
+#tools .px { width: 33px; height: 30px; }
+#tools span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#tools b { position: absolute; top: -5px; right: -2px; min-width: 22px; padding: 2px 5px 3px; background: #ffd25a; color: #2a1a10; font-size: 12px; font-weight: 800; clip-path: var(--cut-s); font-variant-numeric: tabular-nums; }
+#tools .off b { background: #6b4a3a; color: #ffd9b8; }
+#tools .off .px { opacity: .55; }
+#tools [aria-pressed="true"]::before { background: linear-gradient(180deg, #d8ffb0, #7fc25a 12%, #4f8a3a); }
+#tools button:hover { filter: brightness(1.12); }
+#tools button:active { filter: brightness(1.3); transform: translateY(2px); }
 
 /* baza paneli */
 .px.head { image-rendering: auto; }
@@ -202,7 +260,7 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
 .slot.can span { color: var(--amber); }
 .slot.on { background: #1d2a30; box-shadow: inset 0 0 0 2px #ffd25a; }
 .slot.on i { color: var(--ink); }
-.field-kit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.field-kit { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .field-kit .slot { min-height: 64px; }
 .field-kit .slot .px { width: 30px; height: 30px; }
 .field-kit .slot span { font-size: 12px; }
@@ -280,7 +338,9 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
 @media (min-width: 640px) and (orientation: landscape) {
   #base { left: auto; width: 408px; right: 12px; bottom: 12px; padding: 0; }
   #sheet { max-height: calc(100vh - 210px); }
-  #hint { bottom: 28px; }
+  #hint { bottom: 92px; }
+  body:has(#base.show) #hint { bottom: 28px; left: calc((100vw - 420px) / 2); max-width: calc(100vw - 450px); }
+  body:has(#base.show) #angry { right: 434px; bottom: 24px; }
   #base[data-tab="furnace"] #sheet, #base[data-tab="quota"] #sheet { max-height: calc(100vh - 100px); }
   #hud { width: 210px; top: 16px; left: 18px; }
   #right { top: 14px; right: 18px; }
@@ -304,16 +364,43 @@ h3 { margin: 20px 0 2px; font-size: 16px; font-weight: 700; }
   .slot .px { width: 27px; height: 27px; }
   .slot { gap: 0; }
   #hud { gap: 3px; }
+  /* alçaq ekran: şkala kiçilir, termometr göstəricilərin sağında, müştəri şkalanın solunda */
+  #deep { transform: scale(.72); }
+  #heat { left: 240px; bottom: 90px; }
+  #angry { right: 84px; }
+  #toasts { width: 290px; }
+  #choice h2 { top: 14px; left: 18px; text-align: left; }
+  #choice button { grid-template-rows: 64px auto auto; }
+  #choice .gem { width: 48px; height: 64px; }
+  #choice .sign { width: 24px; height: 24px; }
 }
 /* səthdə ipucu panelin üstündə dayanır */
 @media (orientation: portrait), (max-width: 639px) {
   body:has(#base.show) #hint { bottom: calc(174px + var(--bottom)); }
   body:has(#base.show .ticket) #hint { bottom: calc(232px + var(--bottom)); }
-  body:has(#base.open) #hint { display: none; }
+  /* bildirişlər göstəriciləri örtməsin: səthdə onların altında, yeraltında alət panelinin üstündə */
+  #toasts { top: calc(236px + var(--top)); }
+  body:has(#tools:not([hidden])) #toasts { top: auto; bottom: calc(216px + var(--bottom)); }
+  /* yükün hesabı alət panelinin üstündə, termometr və müştəri ondan yuxarıda */
+  #haul { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(88px + var(--bottom)); }
+  #deep { top: calc(84px + var(--top)); }
+  #heat, #angry { bottom: calc(130px + var(--bottom)); }
+  body:has(#base.show) #angry { bottom: calc(248px + var(--bottom)); }
+  body:has(#base.open) #hint, body:has(#base.open) #angry { display: none; }
+}
+/* dar telefon: göstəricilər və pul qutusu üst-üstə düşməsin */
+@media (max-width: 480px) and (orientation: portrait) {
+  #hud { width: min(196px, 50vw); padding: 10px 11px; }
+  .gauge { grid-template-columns: 18px 1fr 46px; gap: 6px; }
+  #lname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #money { font-size: 20px; }
+  #right { gap: 8px; padding: 8px 8px 8px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #money.pop, #vignette.low, #vignette.burn, #vignette.urgent, #want.urgent { animation: none; }
   #vignette.low, #vignette.burn, #vignette.urgent { opacity: .6; }
+  #noiserow[data-k="wake"] .px { animation: none; }
+  #choice .gem, #heat { transition: none; }
 }
 
 /* promokod */
