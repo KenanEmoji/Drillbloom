@@ -12,6 +12,10 @@
 
   const clock = sec => { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 
+  // Səs sürgüsü: dolu hissənin yeri (bas və zildə ortadan başlayır) və yanındakı yazı
+  const span = (v, lo) => { const k = lo < 0 ? 0.5 - v / lo / 2 : v / 100, m = lo < 0 ? 0.5 : 0; return `--a:${Math.min(k, m)};--b:${Math.max(k, m)}`; };
+  const shown = (v, lo) => lo < 0 ? (v > 0 ? '+' : '') + v : v + '%';
+
   class UI {
     constructor(app) {
       this.app = app;
@@ -53,11 +57,16 @@
       box.oninput = e => {
         const s = app.set;
         if (e.target.name === 'promo') { $('promobad').textContent = ''; return; }
-        if (e.target.name === 'sfx') s.sfx = e.target.value / 100;
-        if (e.target.name === 'music') s.music = e.target.value / 100;
+        if (e.target.type !== 'range') return;
+        const v = +e.target.value, lo = +e.target.min, [k, part] = e.target.name.split('.');
+        if (part) s[k][part] = v / 100; else s[k] = lo < 0 ? v : v / 100;
+        e.target.style.cssText = span(v, lo); e.target.closest('.vol, .fader').querySelector('output').textContent = shown(v, lo);
         app.applySettings();
       };
-      box.onchange = e => { if (e.target.name === 'lang' || e.target.name === 'song') this.act(e.target.name, e.target.value); };
+      box.onchange = e => {
+        if (e.target.type === 'range') app.sound.sample(e.target.name);
+        if (e.target.name === 'lang' || e.target.name === 'song') this.act(e.target.name, e.target.value);
+      };
       box.onsubmit = e => { e.preventDefault(); this.promo(e.target.elements.promo); };
     }
 
@@ -143,7 +152,12 @@
       else if (a === 'song') { this.app.set.song = id; this.app.applySettings(); }
       else if (a === 'settingsSection') { this.settingsSection = id; this.panel(); return; }
       else if (a === 'day') { this.app.changeDay(id); this.panel(); }
-      else if (a === 'vibro') { this.app.set.vibro = !this.app.set.vibro; this.app.applySettings(); this.panel(); }
+      else if (a === 'flip') {
+        const s = this.app.set; s[id] = !s[id]; this.app.applySettings(); this.panel();
+        if (id === 'night') this.app.sound.sample(id);
+        return;
+      } else if (a === 'mixer') { this.mixer = !this.mixer; this.panel(); }
+      else if (a === 'soundreset') { Object.assign(this.app.set, DQ.SOUND, { mix: null }); DQ.fixSound(this.app.set); this.app.applySettings(); this.panel(); }
       else if (a === 'mainmenu') { this.app.toMenu(); return; }
       this.dock(); this.render();
       this.app.save();
@@ -585,13 +599,33 @@
     // Əvvəl xəritədə lift gedir, sonra qat dəyişir
     travel(i) {
       if (this.trip) return;
-      if (i === this.app.game.s.layer || matchMedia('(prefers-reduced-motion: reduce)').matches) return this.leave(i);
+      if (i === this.app.game.s.layer || DQ.calm()) return this.leave(i);
       this.trip = { to: i, t: 0 };
       this.app.sound.event({ type: 'lift' });
     }
     leave(i) { this.app.game.goLayer(i); this.open(null); this.app.save(); }
 
-    panel() { if (this.app.menu.page) this.app.menu.render(); else this.modal(); }
+    // Ayarlar yenidən çəkilir; sürüşdürülən yer və seçili düymə itməsin
+    panel() {
+      const inMenu = !!this.app.menu.page, box = $(inMenu ? 'menu' : 'modal'), scroll = () => inMenu ? box : box.querySelector('.card') || box;
+      const f = document.activeElement, d = f && f.dataset || {}, y = scroll().scrollTop;
+      if (inMenu) this.app.menu.render(); else this.modal();
+      scroll().scrollTop = y;
+      const same = d.act && [...box.querySelectorAll('[data-act]')].find(b => b.dataset.act === d.act && b.dataset.id === d.id);
+      if (same) same.focus({ preventScroll: true });
+    }
+    // Səs pultunun canlı göstəricisi
+    scope() {
+      const c = $('scope'), a = this.app.sound.scope;
+      if (!c || !a || DQ.calm()) return;
+      const g = c.getContext('2d'), W = c.width, H = c.height, d = this.bins || (this.bins = new Uint8Array(a.frequencyBinCount));
+      a.getByteFrequencyData(d); g.clearRect(0, 0, W, H);
+      for (let x = 0, i = 0; x < W; x += 4, i++) {
+        const n = W / 4, lo = Math.floor(Math.pow(150, i / n)), hi = Math.max(lo + 1, Math.floor(Math.pow(150, (i + 1) / n)));
+        let v = 0; for (let k = lo; k < hi; k++) v = Math.max(v, d[k]);
+        for (let y = 0, k = Math.round(v / 255 * H / 3); y < k; y++) { g.fillStyle = y * 3 > H * 0.75 ? '#ff6a4a' : y * 3 > H * 0.5 ? '#ffc66e' : '#8fd05a'; g.fillRect(x, H - 2 - y * 3, 3, 2); }
+      }
+    }
     modal() {
       const m = $('modal'), on = this.app.paused && !this.app.menu.page;
       m.hidden = !on;
@@ -606,24 +640,34 @@
     settingsRows(inMenu) {
       const s = this.app.set;
       const name = (i, key) => `<span class="name">${icon(i)}${t(key)}</span>`;
-      const slider = key => `<label>${name(key === 'sfx' ? 'sound' : 'music', key)}<input type="range" name="${key}" min="0" max="100" value="${Math.round(s[key] * 100)}"></label>`;
+      const range = (key, v, label, lo = 0) => `<input type="range" name="${key}" min="${lo}" max="${lo ? -lo : 100}" value="${v}" style="${span(v, lo)}" aria-label="${label}">`;
+      const slider = (i, key) => { const v = Math.round(s[key] * 100); return `<label class="vol">${name(i, key)}${range(key, v, t(key))}<output>${shown(v, 0)}</output></label>`; };
+      const eq = key => `<label class="vol"><span class="name">${t(key)}</span>${range(key, s[key], t(key), -12)}<output>${shown(s[key], -12)}</output></label>`;
+      const FACE = { drill: () => headIcon(DQ.drillTier(this.app.game.s.lv), this.app.game.s.skin), fx: () => icon('chest'), boss: () => DQ.Art.img('faceworm', DQ.bossFace('worm')), nature: () => icon('bird'), alert: () => icon('bell') };
+      const fader = id => { const v = Math.round(s.mix[id] * 100); return `<div class="fader"><output>${shown(v, 0)}</output><div>${range('mix.' + id, v, t('ch_' + id))}</div>${FACE[id]()}<small>${t('ch_' + id)}</small></div>`; };
+      const flip = (i, id, key) => `<label>${name(i, key)}<button type="button" data-act="flip" data-id="${id}" class="switch${s[id] ? ' on' : ''}" role="switch" aria-checked="${s[id]}" aria-label="${t(key)}"><i></i></button></label>`;
       const pick = (i, key, list, now, label) => `<label>${name(i, key)}${inMenu ? `<button class="pickl" type="button" data-go="${key}s">${label(now)}</button>`
         : `<select name="${key}">${list.map(v => `<option value="${v}"${v === now ? ' selected' : ''}>${label(v)}</option>`).join('')}</select>`}</label>`;
-      const tabs = [['sound', 'sfx'], ['time', 'dayTime'], ['promo', 'promo']];
+      const tabs = [['sound', 'soundTab', 'sound'], ['game', 'gameTab', 'game'], ['promo', 'promo', 'ticket']];
       const active = this.settingsSection || 'sound';
-      const nav = `<nav class="settings-tabs" aria-label="${t('settings')}">${tabs.map(([id, key]) => `<button type="button" data-act="settingsSection" data-id="${id}" class="${active === id ? 'on' : ''}" aria-pressed="${active === id}">${t(key)}</button>`).join('')}</nav>`;
+      const nav = `<nav class="settings-tabs" aria-label="${t('settings')}">${tabs.map(([id, key, i]) => `<button type="button" data-act="settingsSection" data-id="${id}" class="${active === id ? 'on' : ''}" aria-pressed="${active === id}">${icon(i)}<span>${t(key)}</span></button>`).join('')}</nav>`;
       let content;
-      if (active === 'time') {
-        content = `<div class="split"><span>${t('dayTime')}</span><em>${t('d_' + s.day)}</em></div>
-          <div class="seg">${DAYS.map(d => `<button data-act="day" data-id="${d}" class="${s.day === d ? 'on' : ''}" aria-pressed="${s.day === d}" aria-label="${t('d_' + d)}" title="${t('d_' + d)}">${icon('d_' + d)}</button>`).join('')}</div>`;
+      if (active === 'game') {
+        content = `${pick('globe', 'lang', DQ.LANGS, DQ.lang, v => DQ.LANG_NAMES[v])}
+          <div class="split"><span>${t('dayTime')}</span><em>${t('d_' + s.day)}</em></div>
+          <div class="seg">${DAYS.map(d => `<button data-act="day" data-id="${d}" class="${s.day === d ? 'on' : ''}" aria-pressed="${s.day === d}" aria-label="${t('d_' + d)}" title="${t('d_' + d)}">${icon('d_' + d)}</button>`).join('')}</div>
+          ${navigator.vibrate ? flip('vibro', 'vibro', 'vibro') : ''}${flip('shake', 'shake', 'shake')}${flip('calm', 'calm', 'lessMotion')}
+          <p class="note">${t('help')}</p>`;
       } else if (active === 'promo') {
         content = `<form class="promo"><label for="promo">${t('promo')}</label>
           <div><input id="promo" name="promo" type="text" placeholder="${t('promoHint')}" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
           <button>${t('promoGo')}</button></div><p id="promobad" role="alert"></p></form>`;
       } else {
-        content = `${slider('sfx')}${slider('music')}${pick('music', 'song', DQ.SONG_LIST, s.song, v => t('song_' + v))}${pick('globe', 'lang', DQ.LANGS, DQ.lang, v => DQ.LANG_NAMES[v])}
-          ${navigator.vibrate ? `<label>${name('vibro', 'vibro')}<button data-act="vibro" class="switch${s.vibro ? ' on' : ''}" role="switch" aria-checked="${s.vibro}" aria-label="${t('vibro')}"><i></i></button></label>` : ''}
-          <p class="note">${t('help')}</p>`;
+        content = `${slider('sound', 'master')}${slider('music', 'music')}${slider('shop', 'sfx')}${pick('music', 'song', DQ.SONG_LIST, s.song, v => t('song_' + v))}
+          <button type="button" class="more" data-act="mixer" aria-expanded="${!!this.mixer}">${icon('mixer')}<span>${t('mixer')}</span><i></i></button>`;
+        if (this.mixer) content += `<div class="desk">${DQ.calm() ? '' : '<canvas id="scope" width="256" height="30" aria-hidden="true"></canvas>'}<div class="faders">${DQ.CHANNELS.map(fader).join('')}</div></div>
+          ${eq('bass')}${eq('treble')}${flip('d_night', 'night', 'nightMode')}<p class="note">${t('nightHint')}</p>
+          <button type="button" class="wide flat" data-act="soundreset">${t('soundReset')}</button>`;
       }
       return `${nav}<div class="settings-content">${content}</div>`;
     }

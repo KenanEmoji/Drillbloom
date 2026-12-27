@@ -10,6 +10,7 @@ require('../js/boss.js');
 require('../js/lang.js');
 require('../js/i18n.js');
 require('../js/icons.js');
+require('../js/audio.js');
 require('../js/music.js');
 const DQ = globalThis.DQ, { M, W, SURF } = DQ;
 
@@ -1107,4 +1108,22 @@ test('ikonların sətirləri bərabərdir və hər təkmilləşdirmənin ikonu v
     for (const ch of r) assert.ok('.#okw'.includes(ch) || pal[ch], name + ' rəng: ' + ch);
   }
   for (const id of Object.keys(DQ.UPGRADES)) assert.ok(DQ.ICONS[id], id);
+});
+
+test('səs ayarları: köhnə yaddaş qalır, çatmayan və xarab dəyər ilkin olur', () => {
+  const old = DQ.fixSound({ sfx: 0.25, music: 0, lang: 'az', vibro: false }); // əvvəlki versiyanın yaddaşı
+  assert.deepEqual([old.sfx, old.music, old.lang, old.vibro], [0.25, 0, 'az', false]);
+  assert.deepEqual([old.master, old.bass, old.treble, old.night], [1, 0, 0, false]);
+  assert.deepEqual(old.mix, { drill: 1, fx: 1, boss: 1, nature: 1, alert: 1 });
+
+  const bad = DQ.fixSound({ master: 9, sfx: 'x', music: NaN, bass: -99, treble: null, night: 'yes', mix: { boss: 0.3, fx: -2, drill: 'a', other: 5 } });
+  assert.deepEqual([bad.master, bad.sfx, bad.music, bad.bass, bad.treble, bad.night], [1, DQ.SOUND.sfx, DQ.SOUND.music, -12, 0, false]);
+  assert.deepEqual(bad.mix, { drill: 1, fx: 0, boss: 0.3, nature: 1, alert: 1 });
+});
+
+test('səs kanalları: hər hadisə mövcud kanala gedir və hər kanalın adı bütün dillərdə var', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/audio.js'), 'utf8');
+  const heard = new Set([...src.matchAll(/case '(\w+)'/g)].map(m => m[1]));
+  for (const [e, ch] of Object.entries(DQ.SOUND_ROUTE)) { assert.ok(DQ.CHANNELS.includes(ch), ch); assert.ok(heard.has(e), e + ' adlı səs yoxdur'); }
+  for (const lang of DQ.LANGS) for (const ch of DQ.CHANNELS) assert.ok(DQ.STRINGS[lang]['ch_' + ch], lang + ' ' + ch);
 });

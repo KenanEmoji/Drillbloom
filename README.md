@@ -17,9 +17,9 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 |---|---|---|
 | ![Anbar](docs/anbar.jpg) | ![Soba](docs/soba.jpg) | ![Kvota xəritəsi](docs/kvota.jpg) |
 
-| Qəsəbə | Ekspedisiya |
-|---|---|
-| ![Qəsəbə](docs/qesebe.jpg) | ![Ekspedisiya](docs/ekspedisiya.jpg) |
+| Qəsəbə | Ekspedisiya | Səs pultu |
+|---|---|---|
+| ![Qəsəbə](docs/qesebe.jpg) | ![Ekspedisiya](docs/ekspedisiya.jpg) | ![Səs ayarları](docs/ses.jpg) |
 
 ![Beş boss: kor köstəbək, qum soxulcanı, kristal canavar, lava böcəyi, plazma qırxayağı](docs/bosslar.jpg)
 
@@ -37,7 +37,8 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 
 ## Nə var
 
-- Əsas menyu: gecə-gündüz dəyişən canlı fon və öz qazıcın
+- Əsas menyu: gecə-gündüz dəyişən canlı fon, zəncirdən asılmış taxta lövhələr və öz qazıcın
+- Səs pultu: qazıcı, effekt, boss, təbiət və siqnal səsləri ayrı-ayrı, bas və zil, gecə rejimi. Ekran silkinməsini və hərəkəti azaltmaq da olur
 - 5 fərqli qat, sonra getdikcə çətinləşən sonsuz Uçurum
 - Axan su və lava, tökülən qum; su ilə lava birləşəndə çatları qızaran obsidian körpü yaranır
 - Alətlər: 5 saniyəlik fitili olan bomba (gücləndirdikcə partlayış böyüyür) və suyu çəkib sıxan şlanq

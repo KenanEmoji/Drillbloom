@@ -7,7 +7,7 @@
 
   class App {
     constructor() {
-      this.set = Object.assign({ sfx: 0.7, music: 0.4, lang: DQ.guessLang(navigator.languages), vibro: true, day: 'auto', song: 'auto' }, this.read(KEY_SET));
+      this.set = DQ.fixSound(Object.assign({ lang: DQ.guessLang(navigator.languages), vibro: true, shake: true, calm: false, day: 'auto', song: 'auto' }, this.read(KEY_SET)));
       if (!DQ.LANGS.includes(this.set.lang)) this.set.lang = 'en';
       if (!DQ.SONGS[this.set.song]) this.set.song = 'auto';
       DQ.lang = this.set.lang;
@@ -102,14 +102,15 @@
 
     applySettings() {
       DQ.lang = this.set.lang;
-      this.sound.sfx = this.set.sfx; this.sound.music = this.set.music;
-      this.sound.volumes();
+      this.sound.use(this.set);
+      this.view.steady = !this.set.shake;
+      document.body.classList.toggle('calm', DQ.still = this.set.calm);
       this.write(KEY_SET, this.set);
     }
     changeDay(mode) {
       const menuPlay = this.menu && this.menu.page ? this.menu.time * 2 : 0;
       const target = DQ.dayTime(mode, this.game.s.play + menuPlay);
-      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduced = DQ.calm();
       this.set.day = mode;
       this.dayTransition = reduced ? null : { from: this.dayValue, to: target, elapsed: 0, duration: 2.4 };
       if (reduced) this.dayValue = target;
@@ -201,6 +202,7 @@
     frame(now) {
       const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : DQ.DT;
       this.last = now;
+      this.ui.scope();
       const g = this.game;
       const menu = !!this.menu.page;
       const dayPlay = g.s.play + (menu ? (this.menu.time + dt) * 2 : 0);

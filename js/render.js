@@ -128,7 +128,7 @@
       const half = canvas.width / cell / 2;
       cam.x = half * 2 > W + 8 ? W / 2 : Math.max(half - 4, Math.min(W - half + 4 + off.x * 1.4, cam.x)); // sağdakı panel qədər artıq sürüşür ki, insan altında qalmasın
 
-      this.shake *= DQ.calm() ? 0 : Math.exp(-dt * 9);
+      this.shake *= this.steady || DQ.calm() ? 0 : Math.exp(-dt * 9);
       this.sx = Math.round((Math.random() - 0.5) * this.shake * cell);
       this.sy = Math.round((Math.random() - 0.5) * this.shake * cell);
 

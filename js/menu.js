@@ -4,7 +4,6 @@
   const { SURF, ORES, hash2, wave, t, icon, headIcon } = DQ;
   const $ = id => document.getElementById(id);
   const SPEED = 5; // fon saniyədə neçə xana sürüşür
-  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Şam ağacı: dy = təpədən aşağı məsafə. Qaytarır: 0 boş, 1 kölgə, 2 orta, 3 işıqlı, 4 gövdə
   function pine(dx, dy, h) {
@@ -29,7 +28,7 @@
     constructor(view) { this.view = view; this.scroll = 400; }
 
     draw(dt, day, game) {
-      const v = this.view, { cols, rows, buf, ctx, canvas, cell } = v, time = v.time += dt;
+      const v = this.view, { cols, rows, buf, ctx, canvas, cell } = v, time = v.time += dt, calm = DQ.calm();
       this.scroll += calm ? 0 : dt * SPEED;
       const sky = v.sky = DQ.skyAt(day), { hill, low, amb } = sky, tall = rows > cols;
       const G = rows - Math.round(Math.max(17, Math.min(46, rows * 0.23))); // yer səthinin sətri
@@ -142,10 +141,10 @@
     }
 
     render() {
-      const p = $('page'), s = this.app.game.s, btn = (go, key, cls, id) => `<button class="${cls || 'item'}" data-go="${go}"${id ? ` id="${id}"` : ''}><span>${t(key)}</span></button>`;
+      const p = $('page'), s = this.app.game.s, btn = (go, key, cls, id, img = '') => `<button class="${cls || 'item'}" data-go="${go}"${id ? ` id="${id}"` : ''}>${img}<span>${t(key)}</span></button>`;
       p.className = 'pg-' + this.page;
       $('menu').dataset.page = this.page;
-      if (this.page === 'main') p.innerHTML = btn('play', 'play') + btn('settings', 'settings') + btn('exit', 'exit');
+      if (this.page === 'main') p.innerHTML = btn('play', 'play', 'item', '', headIcon(DQ.drillTier(s.lv), s.skin)) + btn('settings', 'settings', 'item', '', icon('gear')) + btn('exit', 'exit', 'item', '', icon('exit')) + '<canvas id="hang" aria-hidden="true"></canvas>';
       else if (this.page === 'play') {
         p.innerHTML = `<h2>${t('single')}</h2>
           <button class="save" data-go="continue">${headIcon(DQ.drillTier(s.lv), s.skin)}<span><b>${t('resume')}</b><small>${DQ.layerName(s.layer)}</small></span>
@@ -158,6 +157,22 @@
         const now = this.app.set.song;
         p.innerHTML = `<h2>${t('song')}</h2><div class="langs songs">${DQ.SONG_LIST.map(id => `<button class="item${id === now ? ' on' : ''}" data-go="song" data-id="${id}"><span>${t('song_' + id)}</span></button>`).join('')}</div><p class="note">${t('songHint')}</p>` + btn('settings', 'back', 'item dim');
       } else p.innerHTML = `<h2 class="bye">${t('bye')}</h2>` + btn('main', 'back');
+      this.dress();
+    }
+
+    // Düymələrin taxta fonu ölçüsünə görə çəkilir; əsas səhifədə lövhələr zəncirdən asılır
+    dress() {
+      const p = $('page'), main = this.page === 'main';
+      for (const b of p.querySelectorAll('.item, .save')) {
+        const go = b.dataset.go, kind = b.classList.contains('on') ? 'moss' : go === 'play' || go === 'continue' ? 'gold' : b.classList.contains('dim') || go === 'exit' ? 'dark' : 'wood';
+        b.style.backgroundImage = `url(${DQ.Scenes.board(Math.round(b.offsetWidth / 2), Math.round(b.offsetHeight / 2), kind, main)})`;
+      }
+      this.signs = null;
+      if (!main) return;
+      const c = $('hang'), up = Math.max(44, p.offsetTop - $('logo').offsetTop - $('logo').offsetHeight + 26); // zəncir loqonun arxasından başlayır
+      const w = p.clientWidth, h = p.offsetHeight + up + 6, pad = 12; // fənərin işığı kənara çıxır
+      c.style.top = -up + 'px'; c.style.left = -pad + 'px'; c.style.width = Math.ceil(w / 2) * 2 + pad * 2 + 'px'; c.style.height = Math.ceil(h / 2) * 2 + 'px';
+      this.signs = { c, w, h, pad, rows: [...p.querySelectorAll('.item')].map(b => [b.offsetTop + up, b.offsetHeight]) };
     }
 
     resize() {
@@ -167,12 +182,15 @@
       let k = Math.min((tall ? w - 24 : w * 0.66) * dpr / W, h * (tall ? 0.3 : 0.36) * dpr / H);
       k = k >= 2 ? Math.floor(k) : Math.max(0.75, Math.floor(k * 4) / 4); // tam misil: piksellər bərabər qalır
       c.width = W; c.height = H; c.style.width = W * k / dpr + 'px'; c.style.height = H * k / dpr + 'px';
+      if (this.page) this.dress();
     }
 
     frame(dt, day) {
       this.time += dt;
       const app = this.app;
+      const calm = DQ.calm();
       this.scene.draw(dt, day, app.game);
+      if (this.signs) DQ.Scenes.hang(this.signs.c, { ...this.signs, t: calm ? 0 : this.time, dark: this.app.view.sky.dark });
       this.logo.draw($('logo').getContext('2d'), this.time, calm ? 0 : Math.round(Math.sin(this.time * 1.1) * 1.5));
     }
   }

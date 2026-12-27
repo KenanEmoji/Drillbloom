@@ -756,6 +756,48 @@
       e_monsterlava: 'O chefe se queimou na lava!', e_monstergone: 'O chefe perdeu seu rastro e foi embora.', bossDown: 'VITÓRIA!', bossDodge: 'Saia do caminho vermelho!', bossHit: 'Agora perfure a cauda brilhante!', bossHush: 'É cega e só ouve. Fique parado e ela perde você',
     },
   };
+  const SOUND_TEXT = {
+    az: {
+      soundTab: 'Səs', gameTab: 'Oyun', master: 'Ümumi səs', mixer: 'Geniş səs ayarları', bass: 'Bas', treble: 'Zil', nightMode: 'Gecə rejimi',
+      nightHint: 'Gurultulu səslər yumşalır, zəif səslər daha aydın eşidilir.', soundReset: 'Səsi ilkin vəziyyətə qaytar', shake: 'Ekran silkinməsi', lessMotion: 'Az hərəkət',
+      ch_drill: 'Qazıcı', ch_fx: 'Effekt', ch_boss: 'Boss', ch_nature: 'Təbiət', ch_alert: 'Siqnal',
+    },
+    en: {
+      soundTab: 'Sound', gameTab: 'Game', master: 'Master', mixer: 'Advanced sound', bass: 'Bass', treble: 'Treble', nightMode: 'Night mode',
+      nightHint: 'Softens loud sounds and makes quiet ones clearer.', soundReset: 'Reset sound', shake: 'Screen shake', lessMotion: 'Less motion',
+      ch_drill: 'Drill', ch_fx: 'Effects', ch_boss: 'Boss', ch_nature: 'Nature', ch_alert: 'Alerts',
+    },
+    tr: {
+      soundTab: 'Ses', gameTab: 'Oyun', master: 'Ana ses', mixer: 'Gelişmiş ses ayarları', bass: 'Bas', treble: 'Tiz', nightMode: 'Gece modu',
+      nightHint: 'Gürültülü sesler yumuşar, kısık sesler daha net duyulur.', soundReset: 'Sesi sıfırla', shake: 'Ekran sarsıntısı', lessMotion: 'Az hareket',
+      ch_drill: 'Matkap', ch_fx: 'Efekt', ch_boss: 'Boss', ch_nature: 'Doğa', ch_alert: 'Uyarı',
+    },
+    ru: {
+      soundTab: 'Звук', gameTab: 'Игра', master: 'Общая', mixer: 'Расширенный звук', bass: 'Низкие', treble: 'Высокие', nightMode: 'Ночной режим',
+      nightHint: 'Громкие звуки становятся мягче, тихие слышны лучше.', soundReset: 'Сбросить звук', shake: 'Тряска экрана', lessMotion: 'Меньше движения',
+      ch_drill: 'Бур', ch_fx: 'Эффекты', ch_boss: 'Босс', ch_nature: 'Природа', ch_alert: 'Сигналы',
+    },
+    es: {
+      soundTab: 'Sonido', gameTab: 'Juego', master: 'General', mixer: 'Sonido avanzado', bass: 'Graves', treble: 'Agudos', nightMode: 'Modo noche',
+      nightHint: 'Suaviza los sonidos fuertes y aclara los débiles.', soundReset: 'Restablecer sonido', shake: 'Temblor de pantalla', lessMotion: 'Menos movimiento',
+      ch_drill: 'Taladro', ch_fx: 'Efectos', ch_boss: 'Jefe', ch_nature: 'Entorno', ch_alert: 'Avisos',
+    },
+    de: {
+      soundTab: 'Ton', gameTab: 'Spiel', master: 'Gesamt', mixer: 'Erweiterter Ton', bass: 'Bässe', treble: 'Höhen', nightMode: 'Nachtmodus',
+      nightHint: 'Laute Töne werden sanfter, leise klarer.', soundReset: 'Ton zurücksetzen', shake: 'Bildschirmwackeln', lessMotion: 'Weniger Bewegung',
+      ch_drill: 'Bohrer', ch_fx: 'Effekte', ch_boss: 'Boss', ch_nature: 'Natur', ch_alert: 'Signale',
+    },
+    fr: {
+      soundTab: 'Son', gameTab: 'Jeu', master: 'Général', mixer: 'Son avancé', bass: 'Graves', treble: 'Aigus', nightMode: 'Mode nuit',
+      nightHint: 'Adoucit les sons forts et rend les faibles plus clairs.', soundReset: 'Réinitialiser le son', shake: 'Tremblement d’écran', lessMotion: 'Moins de mouvement',
+      ch_drill: 'Foreuse', ch_fx: 'Effets', ch_boss: 'Boss', ch_nature: 'Nature', ch_alert: 'Alertes',
+    },
+    pt: {
+      soundTab: 'Som', gameTab: 'Jogo', master: 'Geral', mixer: 'Som avançado', bass: 'Graves', treble: 'Agudos', nightMode: 'Modo noturno',
+      nightHint: 'Suaviza os sons altos e deixa os baixos mais claros.', soundReset: 'Redefinir som', shake: 'Tremor da tela', lessMotion: 'Menos movimento',
+      ch_drill: 'Broca', ch_fx: 'Efeitos', ch_boss: 'Chefe', ch_nature: 'Natureza', ch_alert: 'Avisos',
+    },
+  };
   // Müştərilərin adları: sıra js/guests.js-dəki kimidir
   const GUESTS = {
     az: 'Dəmirçi|Aşpaz|Zərgər|Kovboy|Pirat|Sehrbaz|Cəngavər|Alim|Kosmonavt|Fermer|Balıqçı|Kraliça|Robot|Ninca|Vikinq|Rəssam|Detektiv|Nənə',
@@ -768,5 +810,5 @@
     pt: 'Ferreiro|Chef|Joalheira|Caubói|Pirata|Mago|Cavaleiro|Cientista|Astronauta|Fazendeiro|Pescador|Rainha|Robô|Ninja|Viking|Pintora|Detetive|Vovó',
   };
   for (const lang in GUESTS) GUESTS[lang].split('|').forEach((name, i) => { TOUCH_TEXT[lang]['guest' + i] = name; });
-  for (const more of [GAMEPLAY_TEXT, FIELD_TEXT, TOUCH_TEXT, BOSS_TEXT]) for (const lang in more) Object.assign(DQ.STRINGS[lang], more[lang]);
+  for (const more of [GAMEPLAY_TEXT, FIELD_TEXT, TOUCH_TEXT, BOSS_TEXT, SOUND_TEXT]) for (const lang in more) Object.assign(DQ.STRINGS[lang], more[lang]);
 })(globalThis.DQ = globalThis.DQ || {});

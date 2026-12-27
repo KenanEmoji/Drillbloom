@@ -2,8 +2,31 @@
 (function (DQ) {
   'use strict';
 
+  // Səs kanalları: ayarlarda hərəsinin öz sürgüsü var. Siyahıda olmayan hadisə "fx" kanalındadır
+  DQ.CHANNELS = ['drill', 'fx', 'boss', 'nature', 'alert'];
+  const ROUTE = DQ.SOUND_ROUTE = {};
+  for (const [ch, list] of [
+    ['drill', 'spark steam undock dock lift landed thud'],
+    ['boss', 'monsterwake monsterhit monsterlava monstergone bosswind bossdash bosstired bosshit bossroar bossgulp bossdying bossdown spit shothit blast boom bomb throw'],
+    ['nature', 'event layer hose'],
+    ['alert', 'order orderwarning orderlate lavaclose lowfuel full sealed fuse click'],
+  ]) for (const e of list.split(' ')) ROUTE[e] = ch;
+
+  // İlkin səs ayarları. Oxunan ayarda çatmayan və ya xarab dəyər bununla əvəz olunur
+  DQ.SOUND = { master: 1, sfx: 0.7, music: 0.4, bass: 0, treble: 0, night: false };
+  DQ.fixSound = function (set) {
+    const num = (v, lo, hi, def) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def, D = DQ.SOUND, mix = {};
+    for (const k of ['master', 'sfx', 'music']) set[k] = num(set[k], 0, 1, D[k]);
+    for (const k of ['bass', 'treble']) set[k] = num(set[k], -12, 12, D[k]);
+    for (const c of DQ.CHANNELS) mix[c] = num(set.mix && set.mix[c], 0, 1, 1);
+    set.mix = mix; set.night = set.night === true;
+    return set;
+  };
+
+  const NIGHT = 0.3; // sıxıcı özü səsi qaldırır, bu onu yenidən aşağı salır
+
   class Sound {
-    constructor() { this.ctx = null; this.sfx = 0.7; this.music = 0.4; this.combo = 0; this.comboT = 0; this.energy = 0; this.nature = 2; }
+    constructor() { this.ctx = null; this.set = DQ.fixSound({}); this.combo = 0; this.comboT = 0; this.energy = 0; this.nature = 2; }
 
     // Brauzer səsə yalnız ilk toxunuşdan sonra icazə verir
     unlock() {
@@ -11,8 +34,17 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const c = this.ctx = new AC();
-      this.out = c.createGain(); this.out.connect(c.destination);
-      this.mus = c.createGain(); this.mus.connect(c.destination);
+      // kanallar -> effektlər (musiqi ayrıca) -> bas və zil -> düz yol və ya gecə sıxıcısı -> ümumi səs -> göstərici
+      const gain = to => { const g = c.createGain(); g.connect(to); return g; };
+      this.scope = c.createAnalyser(); this.scope.fftSize = 512; this.scope.smoothingTimeConstant = 0.72; this.scope.maxDecibels = -14; this.scope.minDecibels = -80; this.scope.connect(c.destination);
+      this.main = gain(this.scope); this.plain = gain(this.main); this.soft = gain(this.main);
+      const press = c.createDynamicsCompressor(); press.connect(this.soft);
+      press.threshold.value = -36; press.knee.value = 14; press.ratio.value = 10; press.attack.value = 0.003; press.release.value = 0.22;
+      this.high = c.createBiquadFilter(); this.high.type = 'highshelf'; this.high.frequency.value = 3400; this.high.connect(this.plain); this.high.connect(press);
+      this.low = c.createBiquadFilter(); this.low.type = 'lowshelf'; this.low.frequency.value = 220; this.low.connect(this.high);
+      this.out = gain(this.low); this.mus = gain(this.low);
+      this.ch = {}; for (const id of DQ.CHANNELS) this.ch[id] = gain(this.out);
+      this.to = this.ch.fx;
 
       const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -21,20 +53,23 @@
       const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
       this.band = c.createBiquadFilter(); this.band.type = 'bandpass'; this.band.frequency.value = 500; this.band.Q.value = 0.8;
       this.digGain = c.createGain(); this.digGain.gain.value = 0;
-      src.connect(this.band).connect(this.digGain).connect(this.out); src.start();
+      src.connect(this.band).connect(this.digGain).connect(this.ch.drill); src.start();
 
       this.eng = c.createOscillator(); this.eng.type = 'triangle'; this.eng.frequency.value = 48;
       this.engGain = c.createGain(); this.engGain.gain.value = 0;
-      this.eng.connect(this.engGain).connect(this.out); this.eng.start();
-      this.volumes();
+      this.eng.connect(this.engGain).connect(this.ch.drill); this.eng.start();
+      this.volumes(true);
     }
 
-    volumes() {
+    volumes(now) { // now: səs yeni açılıb, səviyyələr dərhal yerinə düşür
       if (!this.ctx) return;
-      const t = this.ctx.currentTime;
-      this.out.gain.setTargetAtTime(this.sfx, t, 0.03);
-      this.mus.gain.setTargetAtTime(this.music * 0.5, t, 0.1);
+      const t = this.ctx.currentTime, s = this.set, to = (p, v, k = 0.03) => { if (now) p.value = v; else p.setTargetAtTime(v, t, k); };
+      to(this.main.gain, s.master); to(this.out.gain, s.sfx); to(this.mus.gain, s.music * 0.5, 0.1);
+      for (const id in this.ch) to(this.ch[id].gain, s.mix[id]);
+      to(this.low.gain, s.bass); to(this.high.gain, s.treble);
+      to(this.plain.gain, s.night ? 0 : 1); to(this.soft.gain, s.night ? NIGHT : 0);
     }
+    use(set) { this.set = set; this.volumes(); }
 
     pause(on) { if (this.ctx) { if (on) this.ctx.suspend(); else this.ctx.resume(); } }
 
@@ -44,18 +79,18 @@
       o.type = type; o.frequency.setValueAtTime(f, t);
       if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(this.out); o.start(t); o.stop(t + dur + 0.02);
+      o.connect(g).connect(this.to); o.start(t); o.stop(t + dur + 0.02);
     }
     hiss(dur, freq, vol) {
       if (!this.ctx) return;
       const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
       s.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.7;
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      s.connect(f).connect(g).connect(this.out); s.start(t, Math.random()); s.stop(t + dur);
+      s.connect(f).connect(g).connect(this.to); s.start(t, Math.random()); s.stop(t + dur);
     }
 
     // Açıq çalan mahnı; keçid zamanı və musiqi bağlı olanda null
-    get playing() { const m = this.score; return m && this.music > 0 && m.id === m.want ? m.id : null; }
+    get playing() { const m = this.score; return m && this.set.music * this.set.master > 0 && m.id === m.want ? m.id : null; }
 
     // now: { song: seçilmiş mahnı və ya 'auto', menu, day }
     frame(game, dt, active, now) {
@@ -72,7 +107,7 @@
       const s = game.s, m = this.score, dig = active ? game.dig : 0;
       this.energy += (dig - this.energy) * Math.min(1, dt * (dig > this.energy ? 2 : 0.5)); // tez qızışır, yavaş sakitləşir
       m.want = now.song !== 'auto' ? now.song : now.menu ? 'menu' : s.song || DQ.nextSong(s.layer);
-      if (this.music <= 0) return;
+      if (this.set.music * this.set.master <= 0) return;
       m.mix({
         menu: !active, home: game.docked, energy: this.energy, water: active && game.inWater, boost: active && s.boost,
         danger: active && !game.docked && (s.fuel < game.st.fuel * 0.15 || s.hull < game.st.hull * 0.4),
@@ -85,12 +120,12 @@
       this.nature -= dt;
       if (this.nature > 0) return;
       const r = Math.random;
+      this.to = this.ch.nature;
       if (game.docked && (day < 0.2 || day > 0.8)) {
         for (let i = 0; i < 4; i++) this.tone(4100, 0.035, 'sine', 0.02, 0, i * 0.055);
         this.nature = 0.9 + r() * 1.6;
       } else if (game.docked) {
-        const f = 2100 + r() * 1300, n = 2 + Math.floor(r() * 3);
-        for (let i = 0; i < n; i++) this.tone(f * (1 + r() * 0.25), 0.09, 'sine', 0.025, i % 2 ? 0.75 : 1.3, i * 0.13);
+        this.bird();
         this.nature = 2.5 + r() * 5;
       } else if (game.s.layer > 2 && r() < 0.5) {
         this.hiss(0.95, 85, 0.3); this.nature = 3 + r() * 5;
@@ -99,6 +134,22 @@
         [0.04, 0.018, 0.008].forEach((v, i) => this.tone(f, 0.08, 'sine', v, 1.7, i * 0.17)); // damcı və əks-sədası
         this.nature = 2.5 + r() * 6;
       }
+      this.to = this.ch.fx;
+    }
+    bird() {
+      const r = Math.random, f = 2100 + r() * 1300, n = 2 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) this.tone(f * (1 + r() * 0.25), 0.09, 'sine', 0.025, i % 2 ? 0.75 : 1.3, i * 0.13);
+    }
+
+    // Ayarda sürgü buraxılanda həmin kanalın nümunəsi eşidilir. Musiqi onsuz da çalır
+    sample(name) {
+      if (!this.ctx || name === 'music') return;
+      const id = name.replace('mix.', '');
+      if (id === 'drill' || id === 'nature') {
+        this.to = this.ch[id];
+        if (id === 'nature') this.bird(); else { this.hiss(0.7, 620, 0.2); this.tone(52, 0.7, 'triangle', 0.09, 1.3); }
+        this.to = this.ch.fx;
+      } else this.event({ type: { boss: 'bossroar', alert: 'orderwarning', bass: 'firework', treble: 'rareore', night: 'blast' }[id] || 'sold' });
     }
 
     // Çalan mahnının tonunda ardıcıl səslər: pillələr, uzunluq, dalğa, səs, aralıq, gecikmə, oktava
@@ -106,6 +157,11 @@
 
     event(e) {
       if (!this.ctx) return;
+      this.to = this.ch[ROUTE[e.type] || 'fx'];
+      this.play(e);
+      this.to = this.ch.fx;
+    }
+    play(e) {
       switch (e.type) {
         case 'pickup': { // ardıcıl yığanda səslər mahnının qammasında yuxarı qalxır
           this.combo = Math.min(20, this.combo + 1); this.comboT = 0.5;

@@ -67,11 +67,11 @@
     B(b + 12, 9, 11, 5, '#e8ac34'); R(b + 13, 8, 9, 1, '#ffe08a'); R(b + 11, 13, 13, 1, '#a8741c'); B(b + 16, 8, 3, 3, '#fff6d0');
     const v = g.createRadialGradient(w / 2, h * 0.4, h * 0.3, w / 2, h * 0.4, Math.max(w, h) * 0.8); v.addColorStop(0, 'rgba(8,14,6,0)'); v.addColorStop(1, 'rgba(8,14,6,.6)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
   });
-  function lantern(x, y, t, c = '255,206,110') {
+  function lantern(x, y, t, c = '255,206,110', r = 30) {
     const q = Math.sin(t * 1.3 + x) * 1.2, X = Math.round(x + q);
     for (let i = 0; i < y; i++) R(x + q * i / y, i, 1, 1, '#1a130c');
     B(X - 3, y, 7, 2, '#3a3f42'); R(X - 2, y + 2, 5, 5, '#ffcf6a'); R(X - 1, y + 3, 3, 3, '#fff6c8'); R(X - 3, y + 2, 1, 5, '#3a3f42'); R(X + 3, y + 2, 1, 5, '#3a3f42'); B(X - 3, y + 7, 7, 2, '#3a3f42');
-    glow(X, y + 5, 30 + Math.sin(t * 7 + x), 0.13, `rgb(${c})`);
+    glow(X, y + 5, r + Math.sin(t * 7 + x), 0.13, `rgb(${c})`);
   }
   function cat(x, y, t) { // tirin üstündə yatır, quyruğu sallanır
     const s = Math.sin(t * 1.7), up = s > 0.3 ? 1 : 0;
@@ -355,6 +355,54 @@
     lantern(cx - 20, 14, t); lantern(cx + 20, 14, t + 1);
   }
 
+  // --- əsas menyu: zəncirdən asılmış taxta lövhələr ---
+  const BOLT = 13; // zəncirin lövhənin qırağından məsafəsi
+  const WOOD = { // işıq, taxta, damar, kölgə
+    gold: ['#fff2c0', '#f4bd50', '#dc9a34', '#a4661e'], wood: ['#e0ac74', '#a96f41', '#935c34', '#5f3a21'],
+    dark: ['#ad8059', '#744d33', '#64412a', '#3c2517'], moss: ['#d3ec9c', '#7f9f4c', '#6c8b3f', '#43592a'],
+  };
+  const urls = new Map();
+  // strap: zəncir bağlanan dəmir qayışlar. Nəticə düymənin fon şəklidir
+  function board(w, h, kind, strap) {
+    const key = [w, h, kind, strap].join();
+    if (urls.has(key)) return urls.get(key);
+    if (urls.size > 60) urls.clear();
+    const c = document.createElement('canvas'), was = g, C = WOOD[kind], seed = kind.length + h; c.width = w; c.height = h; g = c.getContext('2d');
+    const end = (y, s) => y < 1 || y > h - 2 ? 2 : Math.floor(hash(y >> 2, s + seed) * 2.6); // uclar nahamardır
+    for (let y = 0; y < h; y++) { const l = end(y, 1), r = w - end(y, 2); R(l, y, r - l, 1, '#1a0f0a'); if (y && y < h - 1) R(l + 1, y, r - l - 2, 1, y === 1 ? C[0] : y > h - 4 ? C[3] : C[1]); }
+    for (let i = 0; i < w * h / 70; i++) { const y = 3 + Math.floor(hash(i, seed) * (h - 7)), n = 5 + hash(i, 7) * 17, x = 4 + hash(i, 3) * (w - n - 8); R(x, y, n, 1, C[2]); if (hash(i, 9) > 0.7) R(x + 2, y + 1, n * 0.6, 1, C[2]); }
+    for (const q of [0.3, 0.74]) { const x = w * q + hash(w, h + q) * 8, y = 5 + hash(h, q) * (h - 12); B(x - 2, y - 1, 6, 4, C[2]); B(x - 1, y, 4, 2, C[3]); } // budaq yerləri
+    for (const x of strap ? [BOLT - 3, w - BOLT - 3] : [4, w - 6]) {
+      if (!strap) { R(x, 4, 2, 2, '#2e1c12'); R(x, 4, 1, 1, '#d5cdd2'); R(x, h - 7, 2, 2, '#2e1c12'); R(x, h - 7, 1, 1, '#d5cdd2'); continue; }
+      R(x - 1, 0, 8, h, '#1a0f0a'); R(x, 1, 6, h - 2, '#5a525c'); R(x, 1, 1, h - 2, '#958c98'); R(x + 5, 1, 1, h - 2, '#38323c');
+      for (const y of [4, h - 7]) { R(x + 2, y, 2, 2, '#c9c1cc'); R(x + 3, y + 1, 1, 1, '#38323c'); }
+    }
+    g = was;
+    const url = c.toDataURL(); urls.set(key, url);
+    return url;
+  }
+  function chain(x, y0, y1) {
+    for (let y = y1 - 4, i = 0; y > y0 - 4; y -= 3, i++) {
+      if (i % 2) { R(x - 1, y, 3, 4, '#1a1418'); R(x, y, 1, 4, '#b9b0bd'); } else { R(x - 2, y - 1, 5, 5, '#1a1418'); R(x - 1, y, 3, 3, '#8d8492'); R(x - 1, y, 1, 3, '#d8d0dc'); R(x, y + 1, 1, 1, '#1a1418'); }
+    }
+  }
+  // Lövhələrin üstündən çəkilir. o: { w, h, pad: yanlarda boş yer, rows: [[y, hündürlük]…], t, dark: gecə 0..1 }, hamısı css pikseli ilə
+  function hang(c, o) {
+    const p = o.pad / 2, w = Math.ceil(o.w / 2), h = Math.ceil(o.h / 2), rows = o.rows.map(r => r.map(v => Math.round(v / 2)));
+    if (c.width !== (w + p * 2) * 2 || c.height !== h * 2) { c.width = (w + p * 2) * 2; c.height = h * 2; }
+    g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, o.pad, 0); g.imageSmoothingEnabled = false; g.clearRect(-p, 0, w + p * 2, h);
+    let y = 0;
+    for (const [top, high] of rows) { for (const x of [BOLT, w - BOLT]) chain(x, y, top + 1); y = top + high - 1; }
+    const top = rows[0][0], vine = (x, n, s) => { for (let i = 0; i < n; i++) { const q = Math.sin(i * 0.8 + s) > 0 ? 1 : 0; R(x + q, top - 1 + i, 2, 1, '#4d7a34'); if (i % 3 === 1) { R(x + (q ? 3 : -2), top - 1 + i, 2, 2, '#7fb04a'); R(x + (q ? 3 : -2), top - 1 + i, 1, 1, '#b9e07a'); } } };
+    vine(BOLT + 5, 5, 0); vine(BOLT + 17, 4, 2);
+    for (let i = 0; i < 15; i++) R(BOLT + 3 + i, top - 1 - (hash(i, 5) > 0.5 ? 1 : 0), 1, 2, hash(i, 6) > 0.5 ? '#7fb04a' : '#5c8a3a');
+    for (const [x, a] of [[BOLT + 6, '#ff8a9a'], [BOLT + 14, '#ffd25a']]) { const q = top - 4 + (o.t && Math.sin(o.t * 1.6 + x) > 0 ? 0 : 1); R(x, q + 1, 1, 4, '#4d7a34'); R(x - 1, q - 1, 3, 3, a); R(x, q - 2, 1, 5, a); R(x - 2, q, 5, 1, a); R(x, q, 1, 1, '#fff6d0'); } // çiçəklər
+    cat(Math.round(w * 0.66), top + 1, o.t);
+    if (h - y > 18) { // son lövhənin altında fənər
+      g.save(); g.translate(0, y); const x = BOLT; lantern(x, 6, o.t, undefined, 16); glow(x, 11, 17, 0.04 + 0.14 * o.dark, 'rgb(255,206,110)'); g.restore();
+    }
+  }
+
   // Kətanı hazırlayır (2 dəqiq piksel = 1 iri piksel) və səhnəni çəkir
   function paint(c, fn) {
     const w = Math.ceil(c.parentNode.clientWidth / 2), h = Math.ceil(c.parentNode.clientHeight / 2);
@@ -365,5 +413,5 @@
     fn(w, h);
   }
 
-  DQ.Scenes = { paint, store, bench, forge, bit, map, town, trek, ROW, TOP };
+  DQ.Scenes = { paint, store, bench, forge, bit, map, town, trek, board, hang, ROW, TOP };
 })(globalThis.DQ = globalThis.DQ || {});

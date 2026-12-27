@@ -1,5 +1,5 @@
 // Oflayn rejim: əvvəl şəbəkə (yeniləmə dərhal gəlsin), şəbəkə yoxdursa keş.
-const CACHE = 'drillbloom-9';
+const CACHE = 'drillbloom-10';
 const FILES = ['./', 'index.html', 'css/numbers.css', 'css/style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/config.js', 'js/world.js', 'js/game.js', 'js/field.js', 'js/boss.js', 'js/lang.js', 'js/i18n.js', 'js/drill.js', 'js/icons.js', 'js/art.js', 'js/render.js', 'js/fieldview.js', 'js/bossview.js', 'js/guests.js', 'js/logo.js', 'js/menu.js', 'js/music.js', 'js/audio.js', 'js/scenes.js', 'js/ui.js', 'js/stage.js', 'js/main.js'];
 

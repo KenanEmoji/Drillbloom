@@ -7,7 +7,7 @@
   const out = k => 1 - (1 - k) ** 3, io = k => k * k * (3 - 2 * k), back = k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
   DQ.ease = { clamp, k01, lerp, out, io, back };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  DQ.calm = () => still.matches; // istifadəçi az hərəkət istəyir
+  DQ.calm = () => still.matches || !!DQ.still; // istifadəçi az hərəkət istəyir: cihazda və ya oyunun ayarında
 
   // Obsidianın çat naxışı: ən yaxın iki nöqtənin sərhədi, 64×64 təkrarlanır
   const CRACK = DQ.CRACK = new Uint8Array(4096);
