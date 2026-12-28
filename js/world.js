@@ -33,7 +33,7 @@
   const fbm = (x, y, s) => noise(x, y, s) * 0.65 + noise(x * 2.1, y * 2.1, s + 7) * 0.35;
 
   // Binaların altındakı beton: qazılmır ki, bina havada qalmasın
-  DQ.PADS = [[58, 87], [113, 144]];
+  DQ.PADS = [[98, 127], [153, 184]];
 
   class World {
     constructor(layerIndex, seed, open) {
@@ -113,7 +113,7 @@
 
     // Xəzinə sandıqları, vault = daş otağın içində. Öz toxumu var ki, köhnə yaddaşda da eyni yerə düşsün
     bury(vault) {
-      const { c, H } = this, r = rng(this.seed ^ 0xc4e5), n = r() < 0.5 ? 2 : 3;
+      const { c, H } = this, r = rng(this.seed ^ 0xc4e5), n = r() < 0.5 ? 3 : 4;
       for (let k = 0; k < n; k++) {
         const x = Math.round(24 + r() * (W - 48)), y = Math.round(SURF + (H - SURF - DQ.FLOOR) * (0.25 + (k + r() * 0.7) * 0.6 / n));
         this.chests.push({ x, y, got: false });
@@ -137,7 +137,7 @@
         for (const site of candidates) {
           if (r() > 0.78) continue;
           let x = Math.floor(22 + r() * (W - 44));
-          if (x >= DQ.PADS[0][0] - 8 && x <= DQ.PADS[1][1] + 8) x = x < DQ.HOME_X ? 45 : 155;
+          if (x >= DQ.PADS[0][0] - 8 && x <= DQ.PADS[1][1] + 8) x = x < DQ.HOME_X ? DQ.PADS[0][0] - 13 : DQ.PADS[1][1] + 11;
           const y = Math.floor(SURF + 80 + r() * Math.max(1, this.H - SURF - DQ.FLOOR - 150));
           const shaft = site.kind === 'shaft', rx = shaft ? 4 : 8, ry = shaft ? 17 : 6;
           for (let yy = y - ry; yy <= y + ry; yy++) for (let xx = x - rx - 1; xx <= x + rx + 1; xx++) {
@@ -311,16 +311,19 @@
       for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
         fog.push(this.seen[Math.min(this.H - 1, y * 4 + 2) * W + x * 4 + 2]);
       }
-      return { layer: this.layerIndex, seed: this.seed, c: b64(runs), fog: b64(fog), chests: this.chests, landmarks: this.landmarks };
+      return { layer: this.layerIndex, seed: this.seed, w: W, c: b64(runs), fog: b64(fog), chests: this.chests, landmarks: this.landmarks };
     }
 
     static unpack(p) {
+      const runs = unb64(p.c), fog = unb64(p.fog), w0 = p.w || 200; // 200: eni yazılmayan köhnə yaddaş
+      let i = 0, n = 0;
+      for (let k = 1; k < runs.length; k += 2) n += runs[k];
+      const cells = new Uint8Array(n);
+      for (let k = 0; k < runs.length; k += 2) { cells.fill(runs[k], i, i + runs[k + 1]); i += runs[k + 1]; }
       const w = new World(p.layer, p.seed);
-      const runs = unb64(p.c);
-      let i = 0;
-      for (let k = 0; k < runs.length; k += 2) { w.c.fill(runs[k], i, i + runs[k + 1]); i += runs[k + 1]; }
-      if (i !== w.c.length) throw new Error('world size mismatch');
-      const fog = unb64(p.fog), sw = W >> 2;
+      if (w0 !== W || n !== w.c.length) return World.widen(p, cells, fog, w0);
+      w.c = cells;
+      const sw = W >> 2;
       for (let y = 0; y < w.H; y++) for (let x = 0; x < W; x++) w.seen[y * W + x] = fog[(y >> 2) * sw + (x >> 2)];
       w.landmarks = p.landmarks || [];
       if (p.chests) w.chests = p.chests;
@@ -328,6 +331,24 @@
         w.bury(false);
         for (const site of w.landmarks) if (site.kind === 'outpost') w.chests.push({ x: site.x, y: site.y + 5, got: false, kind: 'outpost' });
       }
+      return w;
+    }
+
+    // Xəritə böyüyəndən əvvəlki yaddaş: qazılmış şaxta ortada olduğu kimi qalır, yanlarına və altına yeni torpaq gəlir
+    static widen(p, cells, fog, w0) {
+      const h0 = cells.length / w0, dx = (W - w0) >> 1, bottom = h0 - DQ.FLOOR, sw = w0 >> 2;
+      const w = World.generate(p.layer, p.seed, cells.includes(M.SEAL));
+      if (dx < 0 || h0 > w.H || h0 % 1 || bottom <= SURF) throw new Error('world size mismatch');
+      for (let y = 0; y < h0; y++) for (let x = 0; x < w0; x++) {
+        const m = cells[y * w0 + x], i = y * W + x + dx;
+        if (m !== M.BEDROCK && (y < bottom || m === M.AIR)) w.c[i] = m; // köhnə kənar divar və dib yeni torpaqla əvəz olunur
+        w.seen[i] = Math.max(w.seen[i], fog[(y >> 2) * sw + (x >> 2)]);
+      }
+      // köhnə yerdəki sandıq və kəşflər qalır, təzələri yalnız yeni torpaqda olur
+      const fresh = q => q.x + 10 < dx || q.x - 10 >= dx + w0 || q.y - 18 >= bottom, move = q => Object.assign({}, q, { x: q.x + dx });
+      if (p.chests) w.chests = p.chests.map(move).concat(w.chests.filter(fresh));
+      w.landmarks = (p.landmarks || []).map(move).concat(w.landmarks.filter(fresh));
+      w.shift = dx; // qazıcının yeri də bu qədər sürüşür (Game)
       return w;
     }
   }

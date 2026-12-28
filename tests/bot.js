@@ -83,7 +83,7 @@ function run(layers, seed, log) {
         }
         mode = 'dig'; wait = 0; target = null; avoid = new Set(); tripT = 0;
         // hər səfərdə başqa yerdən enir
-        target = { x: 30 + Math.random() * 140, y: SURF + 20 + Math.random() * 60 };
+        target = { x: DQ.HOME_X - 70 + Math.random() * 140, y: SURF + 20 + Math.random() * 60 };
         if (trips < 2) target = { x: DQ.HOME_X, y: SURF + 14 };
         retarget = 2;
         trips++;

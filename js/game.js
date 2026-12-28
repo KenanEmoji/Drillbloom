@@ -49,6 +49,7 @@
       this.s.kills = Object.assign({}, this.s.kills);
       this.s.town = Object.assign({ houses: 0, skills: [] }, this.s.town);
       this.world = world || DQ.World.generate(this.s.layer, this.s.seed, this.isOpen(this.s.layer));
+      if (this.world.shift) { this.s.px += this.world.shift; this.world.shift = 0; }
       this.events = [];
       this.bits = [];       // yerə tökülən filiz parçaları
       this.vx = 0; this.vy = 0;

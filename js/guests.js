@@ -205,7 +205,7 @@
   DQ.guestName = who => DQ.t('guest' + who);
 
   // --- yer üstündə: gəlir, gözləyir, gedir ---
-  const SPOT = 130, SPEED = 25; // emalatxana ilə sobanın arası: altı betondur, lyuk ora düşmür
+  const SPOT = 170, SPEED = 25; // emalatxana ilə sobanın arası: altı betondur, lyuk ora düşmür
   DQ.GUEST_X = SPOT;
   DQ.guestMood = (o, play) => { const left = o.until - play; return left > 45 ? 0 : left > 18 ? 1 : 2; };
   P.drawGuests = function (game, dark, dt) {

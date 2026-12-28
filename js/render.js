@@ -33,7 +33,7 @@
       beam: (low[0] + low[1] + low[2]) / 765, dark: 1 - (a[5][0] + (b[5][0] - a[5][0]) * k),
     };
   };
-  const HOLE = 104; // mağaraların tavanındakı dəlik: göy və işıq oradan görünür
+  const HOLE = 144; // mağaraların tavanındakı dəlik: göy və işıq oradan görünür
   const PIX = [0, 0, 0];
 
   // Xəzinə sandığı: 1 hərf = 1 xana
@@ -343,7 +343,7 @@
 
     // Səthdəki baza: anbar, emalatxana, soba, kvota lövhəsi. dark: 0 gündüz .. 0.55 gecə
     base(game, dark) {
-      const s = game.s, t = this.time, ox = 56, oy = SURF - 30; // binalar ayrıca çəkilir ki, gecə yalnız onlar tündləşsin
+      const s = game.s, t = this.time, ox = 56, oy = SURF - 30, at = DQ.HOME_X - 100; // rəsmin öz ölçüsündə ev 100-dədir; binalar ayrıca çəkilir ki, gecə yalnız onlar tündləşsin
       const g = this.house.getContext('2d');
       g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, 92, 34);
@@ -394,7 +394,7 @@
       for (const [x, h] of [[117.5, 2], [119, 3], [120.5, 1.5]]) { box(x, 8.5, 0.5, h, '#8d8690'); box(x - 0.5, 8.5 - h, 1.5, 0.5, '#c9d2d6'); }
       const hit = !DQ.calm() && t % 1.1 < 0.12;
       box(119, 3, 3.5, 1, '#9a94a4'); box(120, 2, 1.5, 1, '#5f5866'); box(119.5, 1.5, 2.5, 0.5, '#7d7684'); box(119.5, 3.5, 1.5, 0.5, hit ? '#fff0b8' : '#ff9a3a'); // zindan və qızmar dəmir
-      if (hit && Math.random() < 0.5) this.fx.push({ x: 120.5, y: SURF - 4, vx: (Math.random() - 0.5) * 16, vy: -6 - Math.random() * 8, life: 0.35, max: 0.35, size: 0.6, col: '#ffd25a', g: 40 });
+      if (hit && Math.random() < 0.5) this.fx.push({ x: at + 120.5, y: SURF - 4, vx: (Math.random() - 0.5) * 16, vy: -6 - Math.random() * 8, life: 0.35, max: 0.35, size: 0.6, col: '#ffd25a', g: 40 });
       box(124.5, 8, 3, 3.5, '#5a3826'); box(125, 7.5, 2, 2.5, '#3a5068'); box(125, 7.5, 2, 0.5, '#7fa4ba');
       box(112, 3.5, 1.5, 3.5, '#7d7684'); box(112, 3.5, 0.5, 3.5, '#b9b4c2'); box(112.5, 2, 2, 2, '#8a5a34'); box(112.5, 2, 2, 0.5, '#c08450'); // divara söykənən dəmir, yeşik
 
@@ -409,7 +409,7 @@
         box(134, 6, 5, 6, '#1c0f0d');
         if (on) {
           lamps.push(() => { box(134, 4, 5, 4, `rgb(${200 + 55 * f | 0},${80 + 60 * f | 0},30)`); box(135, 3, 3, 3, '#ffd46a'); });
-          if (Math.random() < 0.12) this.fx.push({ x: 140, y: SURF - 21, vx: 2 + Math.random() * 2, vy: -7, life: 2.2, max: 2.2, size: 2, col: '#8a7f86', g: -1, grow: 1.4 });
+          if (Math.random() < 0.12) this.fx.push({ x: at + 140, y: SURF - 21, vx: 2 + Math.random() * 2, vy: -7, life: 2.2, max: 2.2, size: 2, col: '#8a7f86', g: -1, grow: 1.4 });
         }
       } else {
         g.fillStyle = 'rgba(255,240,210,.55)';
@@ -421,7 +421,7 @@
       box(125, 7.5, 2, 2.5, '#ffd98a'); box(125, 7.5, 2, 0.5, '#fff0c8'); box(114.5, 8, 1, 1.5, '#ffcf6a');
       if (dark > 0.25) { box(69, 9, 9, 1, '#ffdf8a'); box(70, 8, 7, 3, 'rgba(255,190,90,.45)'); box(117, 8.5, 6.5, 8.5, 'rgba(255,190,90,.22)'); }
       lamps.forEach(f => f());
-      this.ctx.drawImage(this.house, ox * this.cell + this.bx, oy * this.cell + this.by, 92 * this.cell, 34 * this.cell);
+      this.ctx.drawImage(this.house, (ox + at) * this.cell + this.bx, oy * this.cell + this.by, 92 * this.cell, 34 * this.cell);
       if (dark < 0.1) return;
 
       const l = this.ctx, z = this.cell, halo = (x, up, r) => { // piksel işıq dairəsi
@@ -429,13 +429,13 @@
       };
       l.globalCompositeOperation = 'lighter';
       l.fillStyle = `rgba(255,170,70,${(dark * 0.16).toFixed(3)})`;
-      halo(121, 6, 9); halo(73, 7, 11);
+      halo(at + 121, 6, 9); halo(at + 73, 7, 11);
       l.globalCompositeOperation = 'source-over';
       if (dark > 0.4) for (let i = 0; i < 9; i++) { // işıldaquşlar
         const a = Math.sin(t * (0.9 + i * 0.13) + i * 2.1);
         if (a < 0.15) continue;
         l.fillStyle = `rgba(214,255,120,${(a * 0.9).toFixed(2)})`;
-        this.rect(52 + i * 12 + Math.sin(t * 0.4 + i * 1.7) * 6, SURF - 5 - i % 4 * 3 - Math.sin(t * 0.7 + i) * 2, 0.7, 0.7, l.fillStyle);
+        this.rect(at + 52 + i * 12 + Math.sin(t * 0.4 + i * 1.7) * 6, SURF - 5 - i % 4 * 3 - Math.sin(t * 0.7 + i) * 2, 0.7, 0.7, l.fillStyle);
       }
     }
 

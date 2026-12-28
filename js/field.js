@@ -7,7 +7,7 @@
   const near2 = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)); // iki bucağın fərqi
 
   // İnsan binanın önündə dayananda açılan panel: [soldan, sağa, panel]
-  DQ.DOORS = [[60, 83, 'store'], [84, 95, 'quota'], [112, 129, 'shop'], [130, 147, 'furnace']];
+  DQ.DOORS = [[100, 123, 'store'], [124, 135, 'quota'], [152, 169, 'shop'], [170, 187, 'furnace']];
   DQ.MAN = { out: 1.35, in: 0.95, speed: 30, dash: 66 }; // liftlə qalxma, enmə (san), gəzmə sürəti, qazıcıya qaçış
   DQ.BOMB = { fuse: 5, price: 250, pack: 3 };
 

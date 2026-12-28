@@ -59,7 +59,7 @@
   };
 
   // --- insan, lyuk, pilləkən ---
-  const TOP = { store: [73, 19], quota: [90, 15], shop: [121, 22], furnace: [137, 23] }; // nişanın yeri: x, hündürlük
+  const TOP = { store: [113, 19], quota: [130, 15], shop: [161, 22], furnace: [177, 23] }; // nişanın yeri: x, hündürlük
   const LOW = 17; // liftin qalxdığı hündürlük: insan qazıcının içindən çıxır
   // Lyuk qazıcıdan əvvəl çəkilir: lift və üstündəki insan gövdənin içindən qalxır
   P.drawHatch = function (game) {
@@ -183,15 +183,15 @@
 
   // --- qəsəbə: bazanın arxasındakı təpədə 5 ev ---
   // Evlər: x və təpənin orada hündürlüyü. Uzaqdakılar (2, 3) əvvəl çəkilir
-  const HOMES = [[103, 10], [151, 9], [76, 14], [124, 14], [47, 8]], ORDER = [2, 3, 0, 1, 4], SPAN = [54, 46, 44, 58, 60], SKY = 62;
-  const RIDGE = [[0, 9], [20, 5], [38, 8], [57, 8], [66, 14], [86, 14], [93, 10], [113, 10], [115, 14], [134, 14], [141, 9], [162, 9], [178, 5], [200, 10], [226, 6], [262, 12], [300, 7]];
+  const HOMES = [[143, 10], [191, 9], [116, 14], [164, 14], [87, 8]], ORDER = [2, 3, 0, 1, 4], SPAN = [54, 46, 44, 58, 60], SKY = 62;
+  const RIDGE = [[0, 12], [19, 6], [40, 10], [60, 5], [78, 8], [97, 8], [106, 14], [126, 14], [133, 10], [153, 10], [155, 14], [174, 14], [181, 9], [202, 9], [218, 5], [240, 10], [266, 6], [302, 12], [340, 7], [372, 11]];
   const hill = x => { // evlərin altı düz, araları yumşaq yamac
     let i = 1;
     while (i < RIDGE.length - 1 && RIDGE[i][0] < x) i++;
     const [a, h0] = RIDGE[i - 1], [b, h1] = RIDGE[i];
     return Math.round(lerp(h0, h1, io(k01(x, a, b))) + (h0 === h1 ? 0 : Math.sin(x / 2.3) * 0.5));
   };
-  const TREES = [[8, 1], [15, 0], [30, 1], [35, 0], [62, 0], [90, 1], [94, 0], [113, 0], [138, 1], [142, 0], [165, 1], [171, 0], [186, 1], [193, 0], [207, 1], [216, 0], [232, 0], [246, 1], [259, 0], [270, 1]], BUSHES = [25, 58, 88, 116, 134, 163, 181, 201, 224, 253];
+  const TREES = [[7, 0], [14, 1], [28, 0], [48, 1], [55, 0], [70, 1], [75, 0], [102, 0], [130, 1], [134, 0], [153, 0], [178, 1], [182, 0], [205, 1], [211, 0], [226, 1], [233, 0], [247, 1], [256, 0], [272, 0], [286, 1], [299, 0], [310, 1], [324, 0], [337, 1], [352, 0], [361, 1]], BUSHES = [20, 39, 65, 98, 128, 156, 174, 203, 221, 241, 264, 293, 330];
   const WIDE = W + 90; // geniş ekranda dünyanın kənarından o yana da görünür
   const GAIN = { power: '+10%', cargo: '+10', armor: '+15', fuel: '+8', magnet: '+0.7' }; // sakinin verdiyi bacarıq (game.js recalc)
   DQ.BUILD = 2.6; // bir evin tikilmə vaxtı, saniyə
@@ -214,6 +214,7 @@
       if (dark > 0.02) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(8,12,38,${Math.min(0.9, dark * 1.05).toFixed(3)})`; g.fillRect(0, 0, WIDE, SKY); }
     }
     this.lctx.drawImage(this.hills, -X, SURF - SKY - Y);
+    if (X < 0) this.lctx.drawImage(this.hills, 0, 0, 1, SKY, 0, SURF - SKY - Y, -X, SKY); // sol kənardan o yana təpə düz davam edir
   };
 
   // Ağaclar, evlər və sakinlər: bir piksel xananın üçdə biri qədərdir
@@ -273,7 +274,7 @@
   };
 
   // --- prestij: hər dəfə göydə bir ulduz yanır, yeddisi çiçək bürcüdür ---
-  const STARS = [[125, SURF - 35], ...Array.from({ length: 6 }, (_, i) => { const q = i / 6 * TAU - Math.PI / 2; return [125 + Math.cos(q) * 10, SURF - 35 + Math.sin(q) * 8.6]; })];
+  const STARS = [[165, SURF - 35], ...Array.from({ length: 6 }, (_, i) => { const q = i / 6 * TAU - Math.PI / 2; return [165 + Math.cos(q) * 10, SURF - 35 + Math.sin(q) * 8.6]; })];
   P.drawStars = function (game, dt) {
     const n = game.s.prestige || 0, g = this.ctx, star = this.star;
     if (!n) return;
@@ -296,7 +297,7 @@
     const to = STARS[Math.min(6, Math.max(0, now))], k = k01(t, 0.4, 2);
     if (k > 0 && k < 1) for (let i = 0; i < 7; i++) { const q = io(clamp(k - i * 0.02)); this.rect(lerp(star.x, to[0], q) - 0.6, lerp(SURF - 6, to[1], q), 1.3 - i * 0.12, 1.3 - i * 0.12, `rgba(255,230,150,${1 - i * 0.13})`); }
     if (t > 2 && t < 3.4) this.halo(to[0], to[1], 16, '255,230,150', 1 - k01(t, 2, 3.4));
-    if (t > 2.1) { const a = 1 - k01(t, 4.4, 5); g.globalAlpha = a; this.label(DQ.t('prestigeN', star.n), 125, SURF - 51, 4.6, '#ffe29a'); this.label(DQ.t('prestigePower', Math.round((1.1 ** star.n - 1) * 100)), 125, SURF - 47, 2.6, '#f4e3c1'); g.globalAlpha = 1; }
+    if (t > 2.1) { const a = 1 - k01(t, 4.4, 5); g.globalAlpha = a; this.label(DQ.t('prestigeN', star.n), 165, SURF - 51, 4.6, '#ffe29a'); this.label(DQ.t('prestigePower', Math.round((1.1 ** star.n - 1) * 100)), 165, SURF - 47, 2.6, '#f4e3c1'); g.globalAlpha = 1; }
   };
 
   // Lava yaxındadır: qazıcının üstündə hava titrəyir

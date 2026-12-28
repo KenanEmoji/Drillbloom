@@ -13,7 +13,7 @@ require('../js/icons.js');
 require('../js/guide.js');
 require('../js/audio.js');
 require('../js/music.js');
-const DQ = globalThis.DQ, { M, W, SURF } = DQ;
+const DQ = globalThis.DQ, { M, W, SURF } = DQ, X = DQ.HOME_X;
 
 const count = (w, m) => w.c.reduce((n, v) => n + (v === m), 0);
 const STILL = { x: 0, y: 0 }, DOWN = { x: 0, y: 1 }, UP = { x: 0, y: -1 };
@@ -26,7 +26,7 @@ function newGame(layer, over) {
   Object.assign(s, { layer: layer || 0, maxLayer: layer || 0, seed: 42 }, over);
   return new DQ.Game(s);
 }
-function carve(w, x0, y0, x1, y1, m) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) w.c[y * W + x] = m; }
+function carve(w, x0, y0, x1, y1, m) { for (let y = y0; y <= y1; y++) { w.live[y] = 1; for (let x = x0; x <= x1; x++) w.c[y * W + x] = m; } }
 
 test('eyni toxum eyni dünyanı yaradır və yeni filizləri damarlaşdırır', () => {
   const landmarks = new Set();
@@ -519,7 +519,7 @@ test('obsidianın içində də ilişmir, zəif qazma ilə son qatda da', () => {
 test('filiz toplanır, yük həddini aşmır, evdə boşalır və satılır', () => {
   const g = newGame(0);
   board(g);
-  carve(g.world, 80, SURF + 4, 120, SURF + 40, M.ORE);
+  carve(g.world, X - 20, SURF + 4, X + 20, SURF + 40, M.ORE);
   for (let i = 0; i < 60 * 12; i++) { g.update({ x: 0, y: 1 }); assert.ok(g.cargoCount <= g.st.cargo); }
   assert.equal(g.cargoCount, g.st.cargo);
   g.home('rescue');
@@ -600,7 +600,7 @@ test('soyutma iksiri 45 saniyə lava zərərini yarıya endirir', () => {
   g.s.store.potion_cooling = 1;
   assert.equal(g.drink('potion_cooling'), true);
   assert.equal(g.s.effects.cooling, 45);
-  carve(g.world, 75, SURF + 20, 125, SURF + 70, M.LAVA);
+  carve(g.world, X - 25, SURF + 20, X + 25, SURF + 70, M.LAVA);
   g.s.py = SURF + 40; g.docked = false;
   const before = g.s.hull;
   g.update(STILL);
@@ -817,7 +817,7 @@ test('bağlı lay kvotasız deşilmir', () => {
 
 test('lava gövdəni əridir, yük itir, oyunçu evdə oyanır', () => {
   const g = newGame(3);
-  carve(g.world, 80, SURF + 20, 120, SURF + 60, M.LAVA);
+  carve(g.world, X - 20, SURF + 20, X + 20, SURF + 60, M.LAVA);
   g.s.py = SURF + 40; g.docked = false; g.s.cargo = { gold: 10 };
   for (let i = 0; i < 60 * 20 && !g.docked; i++) g.update(STILL);
   assert.ok(g.docked);
@@ -861,7 +861,7 @@ test('daş torpaqdan ən azı 2.5 dəfə yavaş qazılır, güc artandan sonra d
   const speed = (m, over, up) => {
     const g = newGame(over.layer || 0, over);
     Object.assign(g.s.up, up); g.recalc();
-    carve(g.world, 60, SURF + 4, 140, g.world.H - 12, m);
+    carve(g.world, X - 40, SURF + 4, X + 40, g.world.H - 12, m);
     const y0 = g.s.py = SURF + 12;
     for (let i = 0; i < 60 * 4; i++) { g.s.fuel = 99; g.update({ x: 0, y: 1 }); }
     return g.s.py - y0;
@@ -960,10 +960,10 @@ test('gündəlik tapşırıq saxlanır, tamamlanma bonus verir və ardıcıl gü
   assert.equal(g.s.daily.streak, 0);
 });
 
-test('xəzinə: 2-4 sandıq və kəşfiyyat bonusları bir dəfə açılır, yaddaşda qalır', () => {
+test('xəzinə: 3-5 sandıq və kəşfiyyat bonusları bir dəfə açılır, yaddaşda qalır', () => {
   for (let i = 0; i < 6; i++) for (let seed = 1; seed < 12; seed++) {
     const w = DQ.World.generate(i, seed);
-    assert.ok(w.chests.length >= 2 && w.chests.length <= 4);
+    assert.ok(w.chests.length >= 3 && w.chests.length <= 5);
     for (const c of w.chests) assert.ok(c.x > 20 && c.x < W - 20 && c.y > SURF + 60 && c.y < w.H - 30, JSON.stringify(c));
   }
   const kinds = new Set();
@@ -990,6 +990,39 @@ test('xəzinə: 2-4 sandıq və kəşfiyyat bonusları bir dəfə açılır, yad
   }
   kinds.delete('potion');
   assert.deepEqual([...kinds].sort(), ['boost', 'money', 'shield', 'skin', 'surge', 'survey']);
+});
+
+// Xəritə 200 xana enində və dayaz olanda yazılmış yaddaşı qurur
+function narrow(world, h0) {
+  const w0 = 200, dx = (W - w0) / 2, bottom = h0 - DQ.FLOOR, runs = [], fog = [];
+  const cell = (x, y) => y >= SURF && (x < 5 || x >= w0 - 5) ? M.BEDROCK : y >= bottom ? M.SEAL : world.c[y * W + x + dx];
+  for (let i = 0; i < w0 * h0; i++) runs.push(cell(i % w0, Math.floor(i / w0)), 1);
+  for (let y = 0; y < Math.ceil(h0 / 4); y++) for (let x = 0; x < w0 / 4; x++) fog.push(x === 20 && y === 40 ? 77 : 0);
+  const b64 = a => Buffer.from(a).toString('base64');
+  return { layer: world.layerIndex, seed: world.seed, c: b64(runs), fog: b64(fog), chests: [{ x: 60, y: SURF + 100, got: true }], landmarks: [{ kind: 'fossil', x: 50, y: SURF + 120 }] };
+}
+test('köhnə dar xəritənin yaddaşı itmir: qazılmış şaxta ortada qalır, yanları və altı böyüyür', () => {
+  const h0 = SURF + 70 * DQ.CPM + DQ.FLOOR, dx = (W - 200) / 2, src = DQ.World.generate(0, 21);
+  carve(src, dx + 90, SURF, dx + 96, SURF + 200, M.AIR); carve(src, dx + 20, SURF + 200, dx + 96, SURF + 206, M.AIR);
+  const p = JSON.parse(JSON.stringify(narrow(src, h0))), w = DQ.World.unpack(p);
+  assert.equal(w.c.length, W * w.H);
+  assert.ok(w.H > h0 && W > 200);
+  for (let y = 0; y < h0 - DQ.FLOOR; y++) for (let x = 8; x < 192; x++) if (src.c[y * W + x + dx] !== M.BEDROCK) assert.equal(w.c[y * W + x + dx], src.c[y * W + x + dx], 'xana dəyişib: ' + x + ',' + y);
+  for (const y of [SURF + 60, SURF + 300]) for (const x of [dx + 2, W - dx - 3]) assert.notEqual(w.c[y * W + x], M.BEDROCK, 'köhnə divar yolu kəsir');
+  for (let x = 20; x < W - 20; x++) assert.notEqual(w.c[(h0 - 5) * W + x], M.SEAL, 'köhnə dib qalıb');
+  assert.ok(w.c.includes(M.SEAL), 'açıq dib yeni yerində də açıqdır');
+  assert.equal(w.seen[(40 * 4) * W + 20 * 4 + dx], 77, 'kəşf olunmuş yerlər sürüşməyib');
+  assert.deepEqual(w.chests[0], { x: 60 + dx, y: SURF + 100, got: true });
+  assert.deepEqual(w.landmarks[0], { kind: 'fossil', x: 50 + dx, y: SURF + 120 });
+  for (const c of w.chests.slice(1)) assert.ok(c.x < dx || c.x > W - dx || c.y > h0 - DQ.FLOOR, 'təzə sandıq köhnə torpaqdadır');
+
+  const s = Object.assign(DQ.newState(), { px: 93, py: SURF + 150, home: false, seed: 21 }), g = new DQ.Game(s, w);
+  assert.equal(g.s.px, 93 + dx);
+  assert.equal(w.get(Math.floor(g.s.px), Math.floor(g.s.py)), M.AIR, 'qazıcı öz tunelindədir');
+  const again = DQ.World.unpack(JSON.parse(JSON.stringify(w.pack()))); // yeni yazılan yaddaş ikinci dəfə sürüşmür
+  assert.deepEqual(again.c, w.c);
+  assert.equal(new DQ.Game(JSON.parse(JSON.stringify(g.s)), again).s.px, g.s.px);
+  assert.throws(() => DQ.World.unpack(Object.assign({}, p, { c: Buffer.from([1, 200, 1, 7]).toString('base64') })), /size mismatch/);
 });
 
 test('sandıqsız köhnə yaddaş açılır, altı qazılan sandıq düşür', () => {

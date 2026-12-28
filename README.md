@@ -55,7 +55,7 @@ Telefonda və kompüterdə brauzerdə işləyir. Reklam yoxdur, internet lazım 
 - 10 iksir, gündəlik tapşırıq (7 ləçəkli çiçək, 7-ci gün böyük mükafat) və göydə bürc yandıran prestij
 - 10 filiz, 5 külçə, 45 saniyədən bir dəyişən birja qiymətləri
 - Sifarişlər: 18 müştəri tipi növbə ilə gəlir (dəmirçi, aşpaz, pirat, cəngavər, kosmonavt, robot, nənə və b.), hərəsinin öz istəyi və gözləmə vaxtı var. Hazır olanda müştəriyə toxun
-- Hər şaxtada daş otaqda gizlənmiş 2-3 xəzinə sandığı: pul, evə qədər 2.5 dəfə güc və ya qazıcıya nadir rəng (6 rəng)
+- Hər şaxtada daş otaqda gizlənmiş 3-4 xəzinə sandığı: pul, evə qədər 2.5 dəfə güc və ya qazıcıya nadir rəng (6 rəng)
 - Daş torpaqdan, bərk daş isə daşdan yavaş qazılır: yolunu seçmək lazımdır
 - 14 təkmilləşdirmə; emalatxanadakı sxem hər birinin qazıcının harasını gücləndirdiyini göstərir
 - Hər gücləndirmə qazıcının özündə görünür: soplolar, çən, yük qutusu, maqnit, lampalar, zireh və pərlərin ucu səviyyə ilə dəyişir

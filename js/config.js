@@ -2,10 +2,10 @@
 (function (DQ) {
   'use strict';
 
-  DQ.W = 200;        // dünyanın eni (xana)
+  DQ.W = 280;        // dünyanın eni (xana)
   DQ.SURF = 70;      // yer səthinin sətri
   DQ.CPM = 6;        // 1 metr = 6 xana
-  DQ.HOME_X = 100;
+  DQ.HOME_X = 140;
   DQ.FLOOR = 10;     // dibdəki bağlı layın qalınlığı
 
   const M = DQ.M = {
@@ -79,35 +79,35 @@
   // ores: [id, çəki, hansı dərinlikdən (0..1)]
   DQ.LAYERS = [
     {
-      key: 'soil', hard: 1, meters: 70, veins: 1.25, water: 5, lava: 0, sand: 2, caves: 0.80,
+      key: 'soil', hard: 1, meters: 80, veins: 1.25, water: 8, lava: 0, sand: 3, caves: 0.80,
       dirt: [140, 83, 56], stone: [80, 102, 120], rock: [48, 65, 84], tunnel: [22, 30, 39],
       skyTop: [50, 79, 112], skyBottom: [233, 159, 108], hill: [92, 72, 97], open: true,
       ores: [['coal', 10, 0], ['copper', 7, 0.05], ['tin', 5, 0], ['amber', 1.5, 0.15], ['iron', 2.5, 0.45]],
       quota: [['coal', 200], ['copper', 170]],
     },
     {
-      key: 'sand', hard: 2.2, meters: 85, veins: 1.2, water: 4, lava: 2, sand: 16, caves: 0.80,
+      key: 'sand', hard: 2.2, meters: 100, veins: 1.2, water: 7, lava: 3, sand: 26, caves: 0.80,
       dirt: [194, 141, 74], stone: [134, 99, 63], rock: [91, 61, 49], tunnel: [44, 31, 27],
       skyTop: [20, 29, 45], skyBottom: [108, 69, 49], hill: [52, 38, 38],
       ores: [['coal', 5, 0], ['copper', 6, 0], ['tin', 4, 0], ['amber', 3, 0.05], ['iron', 7, 0.05], ['silver', 3, 0.4]],
       quota: [['iron', 135], ['copper_i', 20]],
     },
     {
-      key: 'ice', hard: 6.5, meters: 100, veins: 1.2, water: 20, lava: 2, sand: 3, caves: 0.77,
+      key: 'ice', hard: 6.5, meters: 115, veins: 1.2, water: 32, lava: 3, sand: 5, caves: 0.77,
       dirt: [79, 131, 160], stone: [54, 91, 122], rock: [32, 63, 91], tunnel: [18, 34, 48],
       skyTop: [12, 27, 47], skyBottom: [48, 100, 133], hill: [30, 58, 82],
       ores: [['coal', 4, 0], ['iron', 4, 0], ['silver', 7, 0], ['cobalt', 3, 0.1], ['gold', 4, 0.25], ['sapphire', 2.4, 0.45], ['amethyst', 2, 0.5]],
       quota: [['silver_i', 35], ['sapphire', 70]],
     },
     {
-      key: 'magma', hard: 15, meters: 115, veins: 1.2, water: 4, lava: 22, sand: 3, caves: 0.78,
+      key: 'magma', hard: 15, meters: 130, veins: 1.2, water: 6, lava: 35, sand: 5, caves: 0.78,
       dirt: [136, 62, 58], stone: [78, 47, 57], rock: [49, 31, 48], tunnel: [31, 18, 29],
       skyTop: [25, 10, 23], skyBottom: [139, 49, 32], hill: [68, 23, 34],
       ores: [['coal', 4, 0], ['silver', 3, 0], ['gold', 7, 0], ['cobalt', 3, 0], ['ruby', 4, 0.2], ['meteorite', 2.2, 0.3], ['titanium', 2.4, 0.5]],
       quota: [['gold_i', 95], ['ruby', 240]],
     },
     {
-      key: 'core', hard: 34, meters: 130, veins: 1.3, water: 9, lava: 14, sand: 0, caves: 0.75,
+      key: 'core', hard: 34, meters: 150, veins: 1.3, water: 15, lava: 23, sand: 0, caves: 0.75,
       dirt: [89, 64, 143], stone: [58, 47, 112], rock: [35, 29, 82], tunnel: [20, 18, 43],
       skyTop: [11, 8, 31], skyBottom: [91, 48, 151], hill: [38, 24, 83],
       ores: [['coal', 4, 0], ['gold', 3, 0], ['titanium', 6, 0], ['amethyst', 2.5, 0.1], ['meteorite', 2, 0.2], ['diamond', 4, 0.2], ['plasma', 2.2, 0.5]],
@@ -122,8 +122,8 @@
     const look = DQ.LAYERS[1 + ((k - 1) % 4)];
     const grow = Math.pow(1.3, k);
     return Object.assign({}, look, {
-      key: 'abyss', n: k, hard: 34 * Math.pow(1.45, k), meters: 130,
-      veins: Math.min(2.2, 1.3 + k * 0.1), water: 10, lava: 16 + Math.min(k * 2, 14), sand: 4,
+      key: 'abyss', n: k, hard: 34 * Math.pow(1.45, k), meters: 150,
+      veins: Math.min(2.2, 1.3 + k * 0.1), water: 16, lava: 26 + Math.min(k * 3, 22), sand: 6,
       ores: [['coal', 4, 0], ['cobalt', 3, 0], ['titanium', 5, 0], ['amethyst', 2, 0], ['meteorite', 2, 0.05], ['diamond', 6, 0], ['plasma', 3 + k * 0.5, 0.1]],
       quota: [
         ['titanium_i', Math.round(110 * grow)],
