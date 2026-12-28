@@ -120,6 +120,3 @@ A pixel-physics digging game for phones and desktop browsers. Drag to steer, bre
 serve customer orders, hunt for buried treasure chests, fight the digging boss of every layer, fill the quota and drill down to the next layer. No ads, works offline. Open `index.html` to play;
 the language follows your browser and can be changed in the settings.
 
-## İlham
-
-Dig Inc. (KAYAC Inc.) tipli qazma oyunlarından ilhamlanıb. Kod, qrafika və səslər sıfırdan yazılıb.
